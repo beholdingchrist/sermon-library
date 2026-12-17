@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-root="./">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sermon Library</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<header class="banner">
+  <div class="wrap">
+  
+  <div class="hero">
+  <div class="eyebrow">Twin Cities Grace Fellowship</div>
+  <h1>Sermon Library</h1>
+  <p class="sub">Slides, polished transcripts and study guides from Twin Cities Grace Fellowship.</p>
+  <form id="search-form" role="search" action="index.html" method="get">
+    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
+           placeholder="Search by sermon, series, verse, or any phrase&hellip;">
+  </form>
+  <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
+</div>
+  </div>
+</header>
+<main class="wrap main">
+<section id="results" hidden></section>
+<section id="browse">
+  <h2>Browse by series</h2>
+  <div class="grid">
+<a class="card" href="s/hebrews/">
+  <h3>Hebrews</h3>
+  <span class="count">1 sermon <span aria-hidden="true">&rarr;</span></span>
+</a>
+<a class="card" href="s/letters-to-the-nations/">
+  <h3>Letters to the Nations</h3>
+  <span class="count">2 sermons <span aria-hidden="true">&rarr;</span></span>
+</a>
+  </div>
+</section>
+</main>
+<script src="./assets/app.js"></script>
+</body>
+</html>

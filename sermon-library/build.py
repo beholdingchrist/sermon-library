@@ -1,0 +1,531 @@
+#!/usr/bin/env python3
+"""
+TCGF Sermon Library builder
+---------------------------
+Reads PDFs from  library/<Series>/<Sermon>/  and generates a static, searchable
+website in  docs/  (ready for GitHub Pages) plus  embed-snippet.html  for Subsplash.
+
+Usage:   python build.py
+"""
+import hashlib
+import html
+import json
+import re
+import shutil
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
+
+try:
+    from pypdf import PdfReader
+except ImportError:
+    sys.exit("Missing dependency. Run this once:   pip install pypdf")
+
+ROOT = Path(__file__).resolve().parent
+SRC = ROOT / "library"
+OUT = ROOT / "docs"
+CACHE = ROOT / ".cache"
+ASSETS = ROOT / "assets"
+
+DEFAULT_CONFIG = {
+    "site_title": "Sermon Library",
+    "church_name": "Twin Cities Grace Fellowship",
+    "tagline": "Slides, polished transcripts and study guides.",
+    "base_url": "https://YOUR-GITHUB-NAME.github.io/sermon-library/",
+    "doc_labels": {
+        "slides": "Slides",
+        "transcript": "Polished Transcript",
+        "study-guide": "Study Guide",
+    },
+}
+
+# Tab order on every sermon page
+TYPE_ORDER = ["slides", "transcript", "study-guide"]
+VIEWABLE = {".pdf"}
+DOWNLOAD_ONLY = {".pptx", ".ppt", ".docx", ".doc", ".key"}
+
+STOPWORDS = sorted(set("""
+the and of to a in is it that for with as was be are on by at or an this but not from have has had he his him
+she her we our you your they them their who which what were been will would so if then there these those do
+does did its
+""".split()))
+
+
+# --------------------------------------------------------------------------- helpers
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+def slugify(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    s = re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
+    return s or "item"
+
+
+def unique(slug, used):
+    base, n = slug, 2
+    while slug in used:
+        slug = f"{base}-{n}"
+        n += 1
+    used.add(slug)
+    return slug
+
+
+def parse_name(name):
+    """'01 - Intro' -> (1, 'Intro').  '2 Timothy' stays (None, '2 Timothy')."""
+    m = re.match(r"^\s*(\d+)\s*[-._)]\s*(.+)$", name)
+    if m:
+        return int(m.group(1)), m.group(2).strip(" -_")
+    return None, name.strip()
+
+
+def load_json(path):
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception as e:
+            print(f"  ! Could not read {path.name} in {path.parent.name}: {e}")
+    return {}
+
+
+def pretty_date(s):
+    if not s:
+        return ""
+    try:
+        d = datetime.strptime(s, "%Y-%m-%d")
+        return f"{d.strftime('%B')} {d.day}, {d.year}"
+    except ValueError:
+        return s
+
+
+def classify(stem, ext):
+    s = stem.lower()
+    if re.search(r"slide|power ?point|ppt|deck|presentation", s):
+        return "slides"
+    if "transcript" in s:
+        return "transcript"
+    if re.search(r"study|guide|worksheet|handout|question", s):
+        return "study-guide"
+    return None
+
+
+def tokens(text):
+    """Must match tok() in assets/app.js exactly."""
+    t = unicodedata.normalize("NFKD", text)
+    t = re.sub(r"[\u0300-\u036f]", "", t).lower()
+    t = re.sub(r"[\u2019\u2018`]", "'", t)
+    out = []
+    for w in re.findall(r"[a-z0-9']+", t):
+        w = w.replace("'", "")
+        if w and (len(w) > 1 or w.isdigit()):
+            out.append(w)
+    return out
+
+
+def file_hash(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def extract_pages(path):
+    """Return list of page texts (cached by file hash so rebuilds are fast)."""
+    CACHE.mkdir(exist_ok=True)
+    cache_file = CACHE / f"{file_hash(path)}.json"
+    if cache_file.exists():
+        return json.loads(cache_file.read_text(encoding="utf-8"))
+    pages = []
+    try:
+        reader = PdfReader(str(path))
+        if reader.is_encrypted:
+            try:
+                reader.decrypt("")
+            except Exception:
+                pass
+        for p in reader.pages:
+            try:
+                t = p.extract_text() or ""
+            except Exception:
+                t = ""
+            pages.append(re.sub(r"\s+", " ", t).strip())
+    except Exception as e:
+        print(f"  ! Could not read text from {path.name}: {e}")
+    cache_file.write_text(json.dumps(pages), encoding="utf-8")
+    return pages
+
+
+# --------------------------------------------------------------------------- scan
+def scan(cfg):
+    labels = cfg["doc_labels"]
+    if not SRC.exists():
+        sys.exit(f"No 'library' folder found at {SRC}")
+    used_series = set()
+    series_list = []
+
+    for sdir in sorted(p for p in SRC.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+        sj = load_json(sdir / "series.json")
+        s_order, s_name = parse_name(sdir.name)
+        series = {
+            "title": sj.get("title") or s_name,
+            "description": sj.get("description", ""),
+            "order": sj.get("order", s_order),
+            "slug": unique(slugify(sj.get("slug") or sj.get("title") or s_name), used_series),
+            "sermons": [],
+        }
+        used_sermons = set()
+        for mdir in sorted(p for p in sdir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+            mj = load_json(mdir / "sermon.json")
+            m_order, m_name = parse_name(mdir.name)
+            sermon = {
+                "title": mj.get("title") or m_name,
+                "order": mj.get("order", m_order),
+                "date": str(mj.get("date", "")),
+                "scripture": mj.get("scripture", ""),
+                "speaker": mj.get("speaker", ""),
+                "description": mj.get("description", ""),
+                "slug": unique(slugify(mj.get("slug") or mj.get("title") or m_name), used_sermons),
+                "docs": [],
+                "series": series,
+            }
+            overrides = mj.get("types", {})
+            taken = set()
+            files = sorted(f for f in mdir.iterdir()
+                           if f.is_file() and f.suffix.lower() in (VIEWABLE | DOWNLOAD_ONLY))
+            # PDFs first so a PDF wins the main tab over a .pptx with the same role
+            files.sort(key=lambda f: (f.suffix.lower() not in VIEWABLE, f.name.lower()))
+            for f in files:
+                ext = f.suffix.lower()
+                t = overrides.get(f.name) or classify(f.stem, ext)
+                if t and t in taken:
+                    label = f"{labels.get(t, t.replace('-', ' ').title())} ({ext[1:].upper()})"
+                    slug = f"{t}-{ext[1:]}"
+                elif t:
+                    label = labels.get(t, t.replace("-", " ").title())
+                    slug = t
+                    taken.add(t)
+                else:
+                    label = re.sub(r"[_]+", " ", f.stem).strip()
+                    slug = slugify(f.stem)
+                if slug in {d["slug"] for d in sermon["docs"]}:
+                    slug = f"{slug}-{ext[1:]}"
+                sermon["docs"].append({
+                    "path": f, "ext": ext, "type": t or "other", "slug": slug, "label": label,
+                    "viewable": ext in VIEWABLE,
+                })
+            sermon["docs"].sort(key=lambda d: (
+                TYPE_ORDER.index(d["type"]) if d["type"] in TYPE_ORDER else 99, d["label"]))
+            if not sermon["docs"]:
+                print(f"  ! '{sdir.name}/{mdir.name}' has no PDF/PPTX/DOCX files - skipped")
+                continue
+            series["sermons"].append(sermon)
+
+        series["sermons"].sort(key=lambda m: (m["order"] if m["order"] is not None else 10**6,
+                                              m["date"], m["title"].lower()))
+        if series["sermons"]:
+            series_list.append(series)
+        else:
+            print(f"  ! Series '{sdir.name}' has no sermons - skipped")
+
+    series_list.sort(key=lambda s: (s["order"] if s["order"] is not None else 10**6, s["title"].lower()))
+    return series_list
+
+
+# --------------------------------------------------------------------------- html
+def page(cfg, title, body, root, desc="", banner="", topbar=True):
+    bar = ""
+    if topbar:
+        bar = f"""<div class="topbar">
+    <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
+    <form class="mini-search" action="{root}index.html" method="get" role="search">
+      <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
+    </form>
+  </div>"""
+    meta_desc = f'<meta name="description" content="{esc(desc)}">' if desc else ""
+    return f"""<!doctype html>
+<html lang="en" data-root="{root}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+{meta_desc}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{root}assets/style.css">
+</head>
+<body>
+<header class="banner">
+  <div class="wrap">
+  {bar}
+  {banner}
+  </div>
+</header>
+<main class="wrap main">
+{body}
+</main>
+<script src="{root}assets/app.js"></script>
+</body>
+</html>
+"""
+
+
+def meta_line(m):
+    bits = [b for b in (m["scripture"], pretty_date(m["date"]), m["speaker"]) if b]
+    return " &middot; ".join(esc(b) for b in bits)
+
+
+def build_index_page(cfg, series_list):
+    cards = []
+    for s in series_list:
+        n = len(s["sermons"])
+        desc = f'<p>{esc(s["description"])}</p>' if s["description"] else ""
+        cards.append(f"""<a class="card" href="s/{s['slug']}/">
+  <h3>{esc(s['title'])}</h3>{desc}
+  <span class="count">{n} sermon{'s' if n != 1 else ''} <span aria-hidden="true">&rarr;</span></span>
+</a>""")
+    banner = f"""<div class="hero">
+  <div class="eyebrow">{esc(cfg['church_name'])}</div>
+  <h1>{esc(cfg['site_title'])}</h1>
+  <p class="sub">{esc(cfg['tagline'])}</p>
+  <form id="search-form" role="search" action="index.html" method="get">
+    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
+           placeholder="Search by sermon, series, verse, or any phrase&hellip;">
+  </form>
+  <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
+</div>"""
+    body = f"""<section id="results" hidden></section>
+<section id="browse">
+  <h2>Browse by series</h2>
+  <div class="grid">
+{chr(10).join(cards)}
+  </div>
+</section>"""
+    return page(cfg, cfg["site_title"], body, "./", banner=banner, topbar=False)
+
+
+def build_series_page(cfg, s):
+    rows = []
+    for k, m in enumerate(s["sermons"], 1):
+        chips = "".join(
+            f'<a class="chip" href="{m["slug"]}/#{d["slug"]}">{esc(d["label"])}</a>' for d in m["docs"])
+        ml = meta_line(m)
+        rows.append(f"""<li>
+  <span class="num">{k:02d}</span>
+  <div class="row-main"><a class="row-title" href="{m['slug']}/">{esc(m['title'])}</a>
+  {'<div class="meta">' + ml + '</div>' if ml else ''}</div>
+  <div class="chips">{chips}</div>
+</li>""")
+    n = len(s["sermons"])
+    desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
+    banner = f"""<nav class="crumbs"><a href="../../index.html">Library</a> &rsaquo; <span>{esc(s['title'])}</span></nav>
+<div class="eyebrow">Series &middot; {n} sermon{'s' if n != 1 else ''}</div>
+<h1>{esc(s['title'])}</h1>
+{desc}"""
+    body = f"""<ul class="rows">
+{chr(10).join(rows)}
+</ul>"""
+    return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"], banner=banner)
+
+
+def build_sermon_page(cfg, s, i, file_urls):
+    m = s["sermons"][i]
+    tabs, panels = [], []
+    for d in m["docs"]:
+        url = file_urls[id(d)]
+        dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"
+        tabs.append(f'<a href="#{d["slug"]}" role="tab" data-tab="{d["slug"]}">{esc(d["label"])}</a>')
+        if d["viewable"]:
+            viewer = f'<div class="viewer" data-src="../../../{url}"></div>'
+            open_btn = f'<a class="btn" href="../../../{url}" target="_blank" rel="noopener">Open full screen</a>'
+        else:
+            viewer = ('<div class="viewer-note">This file type can\'t be previewed in the browser. '
+                      'Use the download button.</div>')
+            open_btn = ""
+        panels.append(f"""<section class="panel" id="panel-{d['slug']}" data-panel="{d['slug']}" hidden>
+  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a></div>
+  {viewer}
+  <p class="nopdf" hidden>Your device can't show PDFs inside the page. Use <strong>Open full screen</strong> or <strong>Download</strong> above.</p>
+</section>""")
+    ml = meta_line(m)
+    desc = f'<p class="lead">{esc(m["description"])}</p>' if m["description"] else ""
+    prev_link = next_link = ""
+    if i > 0:
+        pv = s["sermons"][i - 1]
+        prev_link = f'<a class="pn" href="../{pv["slug"]}/">&larr; {esc(pv["title"])}</a>'
+    if i < len(s["sermons"]) - 1:
+        nx = s["sermons"][i + 1]
+        next_link = f'<a class="pn next" href="../{nx["slug"]}/">{esc(nx["title"])} &rarr;</a>'
+    banner = f"""<nav class="crumbs"><a href="../../../index.html">Library</a> &rsaquo;
+<a href="../">{esc(s['title'])}</a> &rsaquo; <span>{esc(m['title'])}</span></nav>
+<div class="eyebrow">{esc(s['title'])}</div>
+<h1>{esc(m['title'])}</h1>
+{'<div class="meta-banner">' + ml + '</div>' if ml else ''}"""
+    body = f"""{desc}
+<div class="tabs" role="tablist">{''.join(tabs)}</div>
+{''.join(panels)}
+<div class="prevnext">{prev_link}{next_link}</div>"""
+    return page(cfg, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, "../../../",
+                desc=m["description"], banner=banner)
+
+
+# --------------------------------------------------------------------------- build
+def sync_files(expected):
+    """Copy only new/changed files into docs/files and remove leftovers."""
+    files_root = OUT / "files"
+    for src, rel in expected:
+        dst = files_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if (not dst.exists() or dst.stat().st_size != src.stat().st_size
+                or int(dst.stat().st_mtime) < int(src.stat().st_mtime)):
+            shutil.copy2(src, dst)
+    keep = {(files_root / rel).resolve() for _, rel in expected}
+    if files_root.exists():
+        for p in sorted(files_root.rglob("*"), reverse=True):
+            if p.is_file() and p.resolve() not in keep:
+                p.unlink()
+            elif p.is_dir() and not any(p.iterdir()):
+                p.rmdir()
+
+
+def main():
+    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+    user_cfg = load_json(ROOT / "config.json")
+    for k, v in user_cfg.items():
+        if isinstance(v, dict) and isinstance(cfg.get(k), dict):
+            cfg[k].update(v)
+        else:
+            cfg[k] = v
+
+    print("Scanning library...")
+    series_list = scan(cfg)
+    if not series_list:
+        sys.exit("Nothing to build. Add PDFs under library/<Series>/<Sermon>/ and run again.")
+
+    OUT.mkdir(exist_ok=True)
+    for sub in ("s", "text", "assets"):
+        shutil.rmtree(OUT / sub, ignore_errors=True)
+    (OUT / "s").mkdir()
+    (OUT / "text").mkdir()
+    shutil.copytree(ASSETS, OUT / "assets")
+
+    # files -> docs/files/<series>/<sermon>/<type>.<ext>
+    expected, file_urls = [], {}
+    for s in series_list:
+        for m in s["sermons"]:
+            for d in m["docs"]:
+                rel = f"{s['slug']}/{m['slug']}/{d['slug']}{d['ext']}"
+                expected.append((d["path"], rel))
+                file_urls[id(d)] = "files/" + quote(rel)
+    print("Copying files...")
+    sync_files(expected)
+
+    # search index
+    sermons_js, docs_js = [], []
+    postings = defaultdict(list)  # term -> [doc, count, doc, count...]
+    stop = set(STOPWORDS)
+    doc_counter = 0
+    unreadable = []
+
+    def add_doc(sermon_idx, kind, label, url, text):
+        nonlocal doc_counter
+        idx = doc_counter
+        doc_counter += 1
+        counts = Counter(w for w in tokens(text) if w not in stop)
+        for term, c in counts.items():
+            postings[term] += [idx, c]
+        return idx
+
+    for s in series_list:
+        for m in s["sermons"]:
+            sidx = len(sermons_js)
+            entry = {"t": m["title"], "se": s["title"], "u": f"s/{s['slug']}/{m['slug']}/",
+                     "sc": m["scripture"], "d": pretty_date(m["date"]), "ds": m["description"], "docs": []}
+            meta_text = " ".join([m["title"]] * 3 + [s["title"], m["scripture"], m["speaker"], m["description"]])
+            mi = add_doc(sidx, "meta", "", "", meta_text)
+            docs_js.append({"m": sidx, "k": "meta"})
+            entry["docs"].append(mi)
+            for d in m["docs"]:
+                di = doc_counter
+                if d["viewable"]:
+                    print(f"  indexing {s['title']} / {m['title']} / {d['label']}")
+                    pages = extract_pages(d["path"])
+                    full = " ".join(pages)
+                    if pages and len(full) < 40 * max(1, len(pages)) // 4:
+                        unreadable.append(f"{s['title']} / {m['title']} / {d['label']}")
+                    add_doc(sidx, d["type"], d["label"], "", full)
+                    (OUT / "text" / f"{di}.txt").write_text("\f".join(pages), encoding="utf-8")
+                    docs_js.append({"m": sidx, "k": d["slug"], "l": d["label"], "x": 1})
+                else:
+                    add_doc(sidx, d["type"], d["label"], "", "")
+                    docs_js.append({"m": sidx, "k": d["slug"], "l": d["label"], "x": 0})
+                entry["docs"].append(di)
+            sermons_js.append(entry)
+
+    index = {"stop": STOPWORDS, "sermons": sermons_js, "docs": docs_js, "terms": postings}
+    (OUT / "search-index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
+
+    # pages
+    (OUT / "index.html").write_text(build_index_page(cfg, series_list), encoding="utf-8")
+    for s in series_list:
+        sdir = OUT / "s" / s["slug"]
+        sdir.mkdir(parents=True, exist_ok=True)
+        (sdir / "index.html").write_text(build_series_page(cfg, s), encoding="utf-8")
+        for i, m in enumerate(s["sermons"]):
+            mdir = sdir / m["slug"]
+            mdir.mkdir(exist_ok=True)
+            (mdir / "index.html").write_text(build_sermon_page(cfg, s, i, file_urls), encoding="utf-8")
+
+    (OUT / ".nojekyll").write_text("", encoding="utf-8")
+
+    # Subsplash embed snippet
+    base = cfg["base_url"].rstrip("/") + "/"
+    snippet = EMBED_SNIPPET.replace("__BASE__", base)
+    (ROOT / "embed-snippet.html").write_text(snippet, encoding="utf-8")
+
+    n_sermons = sum(len(s["sermons"]) for s in series_list)
+    n_docs = sum(len(m["docs"]) for s in series_list for m in s["sermons"])
+    print(f"\nDone: {len(series_list)} series, {n_sermons} sermons, {n_docs} documents.")
+    if unreadable:
+        print("\nHeads up - these PDFs have little or no text layer (scanned?), so they can't be searched:")
+        for u in unreadable:
+            print("   -", u)
+    print(f"\nOutput folder: {OUT}")
+    print("Embed code for Subsplash: embed-snippet.html")
+
+
+EMBED_SNIPPET = """<!-- TCGF Sermon Library: paste this whole block into a Subsplash/SnapPages code (HTML) block -->
+<div id="tcgf-library-wrap" style="width:100%;">
+  <iframe id="tcgf-library"
+          src="__BASE__"
+          title="Sermon Library"
+          loading="lazy"
+          style="width:100%;height:900px;border:0;display:block;"></iframe>
+</div>
+<script>
+(function () {
+  var frame = document.getElementById('tcgf-library');
+  var origin = new URL(frame.src).origin;
+  window.addEventListener('message', function (e) {
+    if (e.origin !== origin || !e.data) return;
+    if (e.data.type === 'tcgf-library-height') {
+      frame.style.height = Math.max(400, e.data.height) + 'px';
+    } else if (e.data.type === 'tcgf-library-top') {
+      frame.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+  });
+})();
+</script>
+<!--
+  To show just ONE series or ONE sermon on a page, change the src, for example:
+  __BASE__s/romans/
+  __BASE__s/romans/chapter-1/
+-->
+"""
+
+if __name__ == "__main__":
+    main()

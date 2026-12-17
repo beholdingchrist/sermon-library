@@ -1,0 +1,6 @@
+library/
+.cache/
+__pycache__/
+weekly.log
+import-plan.csv
+import-review.txt

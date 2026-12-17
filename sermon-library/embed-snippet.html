@@ -1,0 +1,27 @@
+<!-- TCGF Sermon Library: paste this whole block into a Subsplash/SnapPages code (HTML) block -->
+<div id="tcgf-library-wrap" style="width:100%;">
+  <iframe id="tcgf-library"
+          src="https://YOUR-GITHUB-NAME.github.io/sermon-library/"
+          title="Sermon Library"
+          loading="lazy"
+          style="width:100%;height:900px;border:0;display:block;"></iframe>
+</div>
+<script>
+(function () {
+  var frame = document.getElementById('tcgf-library');
+  var origin = new URL(frame.src).origin;
+  window.addEventListener('message', function (e) {
+    if (e.origin !== origin || !e.data) return;
+    if (e.data.type === 'tcgf-library-height') {
+      frame.style.height = Math.max(400, e.data.height) + 'px';
+    } else if (e.data.type === 'tcgf-library-top') {
+      frame.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+  });
+})();
+</script>
+<!--
+  To show just ONE series or ONE sermon on a page, change the src, for example:
+  https://YOUR-GITHUB-NAME.github.io/sermon-library/s/romans/
+  https://YOUR-GITHUB-NAME.github.io/sermon-library/s/romans/chapter-1/
+-->
