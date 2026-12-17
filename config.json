@@ -2,7 +2,7 @@
   "site_title": "Sermon Library",
   "church_name": "Twin Cities Grace Fellowship",
   "tagline": "Slides, polished transcripts and study guides from Twin Cities Grace Fellowship.",
-  "base_url": "https://YOUR-GITHUB-NAME.github.io/sermon-library/",
+  "base_url": "https://beholdingchrist.github.io/sermon-library/",
   "import": {
     "source": "H:\\My Drive\\Beholding Christ\\Sermon Deliverables"
   }
