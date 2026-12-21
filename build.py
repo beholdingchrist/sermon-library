@@ -39,11 +39,12 @@ DEFAULT_CONFIG = {
         "slides": "Slides",
         "transcript": "Polished Transcript",
         "study-guide": "Study Guide",
+        "notes": "Sermon Notes",
     },
 }
 
 # Tab order on every sermon page
-TYPE_ORDER = ["slides", "transcript", "study-guide"]
+TYPE_ORDER = ["slides", "transcript", "study-guide", "notes"]
 VIEWABLE = {".pdf"}
 DOWNLOAD_ONLY = {".pptx", ".ppt", ".docx", ".doc", ".key"}
 
@@ -107,6 +108,8 @@ def classify(stem, ext):
         return "slides"
     if "transcript" in s:
         return "transcript"
+    if "sermon notes" in s:
+        return "notes"
     if re.search(r"study|guide|worksheet|handout|question", s):
         return "study-guide"
     return None

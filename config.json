@@ -4,6 +4,12 @@
   "tagline": "Slides, polished transcripts and study guides from Twin Cities Grace Fellowship.",
   "base_url": "https://beholdingchrist.github.io/sermon-library/",
   "import": {
-    "source": "H:\\My Drive\\Beholding Christ\\Sermon Deliverables"
+    "source": "H:\\My Drive\\Beholding Christ\\Sermon Deliverables",
+    "notes_sources": [
+      {
+        "folder": "C:\\Users\\Josh\\OneDrive\\Pastoral Folder\\Sermon Notes\\01 Edification\\(05) - Ephesians",
+        "series": "Ephesians"
+      }
+    ]
   }
 }

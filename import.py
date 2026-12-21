@@ -75,7 +75,11 @@ def parse_file(name):
 
 def main():
     plan_only = "--plan" in sys.argv
-    cfg = load_json(ROOT / "config.json", {})
+    cfg_path = ROOT / "config.json"
+    if "--config" in sys.argv:
+        cfg_path = Path(sys.argv[sys.argv.index("--config") + 1])
+    notes_only = "--notes-only" in sys.argv
+    cfg = load_json(cfg_path, {})
     icfg = dict(DEFAULT_IMPORT)
     icfg.update(cfg.get("import", {}))
     src_txt = icfg.get("source", "")
@@ -83,7 +87,8 @@ def main():
         sys.exit('Set "import" > "source" in config.json to your synced Google Drive folder, e.g.\n'
                  '  "import": {"source": "G:\\\\My Drive\\\\TCGF\\\\Sermon Library"}')
     src = Path(src_txt)
-    if not src.is_dir():
+    src_ok = src.is_dir() and not notes_only
+    if not src_ok and not notes_only:
         sys.exit(f"Can't find the source folder: {src}\nIs Google Drive for desktop running and signed in?")
 
     overrides = {key(k): v for k, v in load_json(OVERRIDES, {}).items()}
@@ -91,7 +96,7 @@ def main():
     excluded = {norm(x) for x in icfg.get("exclude_series", [])}
 
     items, review = [], []          # items: dicts; review: strings
-    for sdir in sorted(p for p in src.iterdir() if p.is_dir() and not p.name.startswith(".")):
+    for sdir in (sorted(p for p in src.iterdir() if p.is_dir() and not p.name.startswith(".")) if src_ok else []):
         if norm(sdir.name) in excluded:
             continue
         tfolders = [(f, type_map[norm(f.name)]) for f in sdir.iterdir()
@@ -121,6 +126,28 @@ def main():
                 items.append({"series": ov.get("series", sdir.name), "lesson": lesson, "label": label,
                               "date": date, "title": title, "file": f, "mtime": f.stat().st_mtime,
                               "size": f.stat().st_size})
+
+    # Sermon notes: extra sources (e.g. OneDrive). Files like "L01 Eph 1.1-2 Title.pdf" -> lesson 1, "Sermon Notes" tab.
+    for ns in icfg.get("notes_sources", []):
+        nroot = Path(ns["folder"])
+        if not nroot.is_dir():
+            review.append(f"Notes source not found: {nroot} (is OneDrive synced to this PC?)")
+            continue
+        pat = re.compile(ns.get("pattern", r"^L?(\d{1,3})\b"), re.I)
+        for f in sorted(nroot.rglob("*.pdf")):
+            if f.name.startswith((".", "~")) or SKIP_NAME.search(f.name) or "alt copy" in f.name.lower() or "-DESKTOP-" in f.name:
+                continue
+            m = pat.match(f.name)
+            if not m or int(m.group(1)) == 0:
+                continue
+            lesson = int(m.group(1))
+            stem = f.stem
+            tm = re.match(r"^L?\d+\s+(?:\S*\d\S*\s+)?(.+)$", stem)
+            title = tm.group(1).strip() if tm else ""
+            title = re.sub(r"\s+", " ", title)
+            title = re.sub(r"\s+(?:Eph\.?\s*)?[\d._\-\u2013&]+$", "", title).strip()
+            items.append({"series": ns["series"], "lesson": lesson, "label": "Sermon Notes", "date": "",
+                          "title": title, "file": f, "mtime": f.stat().st_mtime, "size": f.stat().st_size})
 
     # one file per (series, lesson, tab): newest wins
     best = {}
