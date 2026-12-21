@@ -31,7 +31,7 @@
     var show = function () {
       // hash is "#slug" or "#slug/page"
       var parts = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
-      var slug = parts[0], page = parts[1];
+      var slug = parts[0], page = parts[1], term = parts.slice(2).join('/');
       if (!slug || !document.getElementById('panel-' + slug)) slug = tabs[0].getAttribute('data-tab');
       tabs.forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === slug); });
       panels.forEach(function (p) {
@@ -45,7 +45,7 @@
           p.querySelector('.nopdf').hidden = false;
           return;
         }
-        var want = v.getAttribute('data-src') + (page ? '#page=' + encodeURIComponent(page) : '');
+        var want = v.getAttribute('data-src') + (page ? '#page=' + encodeURIComponent(page) + (term ? '&search=' + encodeURIComponent(term) : '') : '');
         var f = v.querySelector('iframe');
         if (!f) {
           f = document.createElement('iframe');
@@ -61,6 +61,96 @@
     };
     window.addEventListener('hashchange', show);
     show();
+  }
+
+
+  /* ------------------------------------------------------------ find inside a document */
+  document.querySelectorAll('.find[data-text]').forEach(function (box) {
+    var input = box.querySelector('input'), status = box.querySelector('.find-status'), list = box.querySelector('.find-list');
+    var slug = box.getAttribute('data-slug'), url = box.getAttribute('data-text'), pages = null, loadingP = null, timer = null;
+    function getPages() {
+      if (pages) return Promise.resolve(pages);
+      if (!loadingP) loadingP = fetch(url).then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (x) { pages = x.split('\f'); return pages; }).catch(function () { pages = []; return pages; });
+      return loadingP;
+    }
+    function esc2(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function rx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function run() {
+      var q = input.value.trim().replace(/^"|"$/g, '');
+      list.innerHTML = '';
+      if (q.length < 2) { status.textContent = ''; return; }
+      status.textContent = 'Searching\u2026';
+      getPages().then(function (pg) {
+        if (input.value.trim().replace(/^"|"$/g, '') !== q) return;
+        if (!pg.join('').trim()) { status.textContent = 'This document has no searchable text.'; return; }
+        var words = q.split(/\s+/).filter(Boolean).map(function (w) { return rx(w).replace(/['\u2019]/g, "['\u2019]?"); });
+        var re = new RegExp('(' + words.join('[^A-Za-z0-9]+') + ')', 'ig');
+        var total = 0, shown = 0, html = '';
+        pg.forEach(function (text, i) {
+          var m, perPage = 0;
+          re.lastIndex = 0;
+          while ((m = re.exec(text))) {
+            total++;
+            if (m[0].length === 0) { re.lastIndex++; continue; }
+            if (shown < 80 && perPage < 4) {
+              var a = Math.max(0, m.index - 70), b = Math.min(text.length, m.index + m[0].length + 110);
+              var before = esc2(text.slice(a, m.index)), hit = esc2(m[0]), after = esc2(text.slice(m.index + m[0].length, b));
+              html += '<li><button type="button" data-page="' + (i + 1) + '"><span class="pg">Page ' + (i + 1) + '</span>' +
+                (a > 0 ? '\u2026' : '') + before + '<mark>' + hit + '</mark>' + after + (b < text.length ? '\u2026' : '') + '</button></li>';
+              shown++; perPage++;
+            }
+          }
+        });
+        status.textContent = total ? (total + ' match' + (total === 1 ? '' : 'es') + (shown < total ? ' (showing first ' + shown + ')' : '')) : 'No matches.';
+        list.innerHTML = html;
+        reportHeight();
+      });
+    }
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = list.querySelector('button'); if (b) b.click(); } });
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-page]');
+      if (!b) return;
+      location.hash = '#' + slug + '/' + b.getAttribute('data-page') + '/' + encodeURIComponent(input.value.trim());
+    });
+  });
+
+  /* ------------------------------------------------------------ home page filters */
+  var fchips = document.querySelectorAll('.fchip');
+  if (fchips.length) {
+    var state = { cat: 'all', has: {} };
+    var apply = function () {
+      var anyVisible = false;
+      document.querySelectorAll('.cat').forEach(function (sec) {
+        var secOk = state.cat === 'all' || sec.getAttribute('data-cat') === state.cat;
+        var vis = 0;
+        sec.querySelectorAll('.card').forEach(function (c) {
+          var types = (c.getAttribute('data-types') || '').split(' ');
+          var ok = secOk && Object.keys(state.has).every(function (k) { return types.indexOf(k) >= 0; });
+          c.hidden = !ok;
+          if (ok) vis++;
+        });
+        sec.hidden = vis === 0;
+        if (vis) anyVisible = true;
+      });
+      var nm = document.getElementById('no-match');
+      if (nm) nm.hidden = anyVisible;
+      reportHeight();
+    };
+    fchips.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.hasAttribute('data-cat')) {
+          state.cat = b.getAttribute('data-cat');
+          fchips.forEach(function (o) { if (o.hasAttribute('data-cat')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        } else {
+          var k = b.getAttribute('data-has');
+          if (state.has[k]) { delete state.has[k]; b.setAttribute('aria-pressed', 'false'); }
+          else { state.has[k] = 1; b.setAttribute('aria-pressed', 'true'); }
+        }
+        apply();
+      });
+    });
   }
 
   /* ------------------------------------------------------------ search (index page) */

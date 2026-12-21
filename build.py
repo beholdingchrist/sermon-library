@@ -29,6 +29,7 @@ SRC = ROOT / "library"
 OUT = ROOT / "docs"
 CACHE = ROOT / ".cache"
 ASSETS = ROOT / "assets"
+COVERS = ROOT / "covers"
 
 DEFAULT_CONFIG = {
     "site_title": "Sermon Library",
@@ -238,6 +239,31 @@ def scan(cfg):
     return series_list
 
 
+def apply_series_config(series_list):
+    """Adds category, Subsplash link and cover image from series-config.json and the covers folder."""
+    sc = load_json(ROOT / "series-config.json")
+    exts = (".jpg", ".jpeg", ".png", ".webp")
+    for s in series_list:
+        c = sc.get(s["title"], {}) if isinstance(sc.get(s["title"]), dict) else {}
+        s["category"] = c.get("category") or "More series"
+        s["subsplash"] = (c.get("subsplash") or "").strip()
+        img = c.get("image") or ""
+        if img and not (COVERS / img).exists():
+            print(f"  ! Cover '{img}' for {s['title']} is not in the covers folder")
+            img = ""
+        if not img and COVERS.exists():
+            for ext in exts:
+                for stem in (s["slug"], slugify(s["title"]), s["title"]):
+                    if (COVERS / (stem + ext)).exists():
+                        img = stem + ext
+                        break
+                if img:
+                    break
+        s["image"] = img
+        if not img:
+            print(f"  (no cover image for {s['title']} - using a placeholder)")
+
+
 # --------------------------------------------------------------------------- html
 def page(cfg, title, body, root, desc="", banner="", topbar=True):
     bar = ""
@@ -282,15 +308,57 @@ def meta_line(m):
     return " &middot; ".join(esc(b) for b in bits)
 
 
+BADGES = [("transcript", "Transcript"), ("study-guide", "Study Guide"), ("slides", "Slides"), ("notes", "Notes")]
+CAT_ORDER = ["Edification", "Topical Series", "Courses"]
+
+
+def series_types(s):
+    return {d["type"] for m in s["sermons"] for d in m["docs"]}
+
+
+def thumb_html(s, root):
+    if s.get("image"):
+        return f'<div class="thumb"><img src="{root}covers/{quote(s["image"])}" alt="" loading="lazy"></div>'
+    return f'<div class="thumb ph"><span>{esc(s["title"])}</span></div>'
+
+
 def build_index_page(cfg, series_list):
-    cards = []
-    for s in series_list:
-        n = len(s["sermons"])
-        desc = f'<p>{esc(s["description"])}</p>' if s["description"] else ""
-        cards.append(f"""<a class="card" href="s/{s['slug']}/">
-  <h3>{esc(s['title'])}</h3>{desc}
-  <span class="count">{n} sermon{'s' if n != 1 else ''} <span aria-hidden="true">&rarr;</span></span>
-</a>""")
+    cats = [c for c in CAT_ORDER if any(s["category"] == c for s in series_list)]
+    cats += sorted({s["category"] for s in series_list} - set(CAT_ORDER))
+    present = set().union(*[series_types(s) for s in series_list])
+    sections = []
+    for c in cats:
+        cards = []
+        for s in [x for x in series_list if x["category"] == c]:
+            n = len(s["sermons"])
+            types = series_types(s)
+            badges = "".join(f'<span class="badge">{lab}</span>' for key, lab in BADGES if key in types)
+            desc = f'<p class="desc">{esc(s["description"])}</p>' if s["description"] else ""
+            sub = (f'<a class="sub-link" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">'
+                   f'Watch on Subsplash <span aria-hidden="true">&#8599;</span></a>') if s.get("subsplash") else '<div class="card-gap"></div>'
+            cards.append(f"""<article class="card" data-types="{' '.join(sorted(types))}">
+  <a class="card-link" href="s/{s['slug']}/">
+    {thumb_html(s, './')}
+    <div class="card-body">
+      <h3>{esc(s['title'])}</h3>
+      <p class="count">{n} sermon{'s' if n != 1 else ''}</p>
+      {desc}
+      <div class="badges">{badges}</div>
+    </div>
+  </a>
+  {sub}
+</article>""")
+        sections.append(f"""<section class="cat" data-cat="{esc(c)}">
+  <h2>{esc(c)}</h2>
+  <div class="grid">
+{chr(10).join(cards)}
+  </div>
+</section>""")
+    cat_chips = '<button class="fchip" type="button" data-cat="all" aria-pressed="true">All series</button>' + "".join(
+        f'<button class="fchip" type="button" data-cat="{esc(c)}" aria-pressed="false">{esc(c)}</button>' for c in cats)
+    has_chips = "".join(
+        f'<button class="fchip" type="button" data-has="{key}" aria-pressed="false">Has {lab.lower()}</button>'
+        for key, lab in BADGES if key in present)
     banner = f"""<div class="hero">
   <div class="eyebrow">{esc(cfg['church_name'])}</div>
   <h1>{esc(cfg['site_title'])}</h1>
@@ -303,10 +371,9 @@ def build_index_page(cfg, series_list):
 </div>"""
     body = f"""<section id="results" hidden></section>
 <section id="browse">
-  <h2>Browse by series</h2>
-  <div class="grid">
-{chr(10).join(cards)}
-  </div>
+  <div class="filters" role="group" aria-label="Filter series">{cat_chips}<span class="sep" aria-hidden="true"></span>{has_chips}</div>
+  <p id="no-match" class="empty" hidden>No series match those filters.</p>
+{chr(10).join(sections)}
 </section>"""
     return page(cfg, cfg["site_title"], body, "./", banner=banner, topbar=False)
 
@@ -325,10 +392,18 @@ def build_series_page(cfg, s):
 </li>""")
     n = len(s["sermons"])
     desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
+    sub = (f'<a class="btn" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">Watch on Subsplash &#8599;</a>'
+           if s.get("subsplash") else "")
     banner = f"""<nav class="crumbs"><a href="../../index.html">Library</a> &rsaquo; <span>{esc(s['title'])}</span></nav>
-<div class="eyebrow">Series &middot; {n} sermon{'s' if n != 1 else ''}</div>
-<h1>{esc(s['title'])}</h1>
-{desc}"""
+<div class="series-head">
+  <div class="txt">
+    <div class="eyebrow">{esc(s['category'])} &middot; {n} sermon{'s' if n != 1 else ''}</div>
+    <h1>{esc(s['title'])}</h1>
+    {desc}
+    {sub}
+  </div>
+  {thumb_html(s, '../../')}
+</div>"""
     body = f"""<ul class="rows">
 {chr(10).join(rows)}
 </ul>"""
@@ -342,16 +417,23 @@ def build_sermon_page(cfg, s, i, file_urls):
         url = file_urls[id(d)]
         dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"
         tabs.append(f'<a href="#{d["slug"]}" role="tab" data-tab="{d["slug"]}">{esc(d["label"])}</a>')
+        sub_btn = (f'<a class="btn ghost" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">'
+                   f'Watch this series on Subsplash &#8599;</a>') if s.get("subsplash") else ""
         if d["viewable"]:
             viewer = f'<div class="viewer" data-src="../../../{url}"></div>'
             open_btn = f'<a class="btn" href="../../../{url}" target="_blank" rel="noopener">Open full screen</a>'
+            find = (f'<aside class="find" data-text="../../../text/{d["di"]}.txt" data-slug="{d["slug"]}">'
+                    f'<label for="find-{d["slug"]}">Find in this document</label>'
+                    f'<input id="find-{d["slug"]}" type="search" autocomplete="off" placeholder="Type a word or phrase">'
+                    f'<div class="find-status" aria-live="polite"></div><ul class="find-list"></ul></aside>')
+            layout = f'<div class="doc-layout">{find}{viewer}</div>'
         else:
-            viewer = ('<div class="viewer-note">This file type can\'t be previewed in the browser. '
+            layout = ('<div class="viewer-note">This file type can\'t be previewed in the browser. '
                       'Use the download button.</div>')
             open_btn = ""
         panels.append(f"""<section class="panel" id="panel-{d['slug']}" data-panel="{d['slug']}" hidden>
-  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a></div>
-  {viewer}
+  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a>{sub_btn}</div>
+  {layout}
   <p class="nopdf" hidden>Your device can't show PDFs inside the page. Use <strong>Open full screen</strong> or <strong>Download</strong> above.</p>
 </section>""")
     ml = meta_line(m)
@@ -406,6 +488,7 @@ def main():
 
     print("Scanning library...")
     series_list = scan(cfg)
+    apply_series_config(series_list)
     if not series_list:
         sys.exit("Nothing to build. Add PDFs under library/<Series>/<Sermon>/ and run again.")
 
@@ -415,6 +498,9 @@ def main():
     (OUT / "s").mkdir()
     (OUT / "text").mkdir()
     shutil.copytree(ASSETS, OUT / "assets")
+    shutil.rmtree(OUT / "covers", ignore_errors=True)
+    if COVERS.exists():
+        shutil.copytree(COVERS, OUT / "covers")
 
     # files -> docs/files/<series>/<sermon>/<type>.<ext>
     expected, file_urls = [], {}
@@ -454,6 +540,7 @@ def main():
             entry["docs"].append(mi)
             for d in m["docs"]:
                 di = doc_counter
+                d["di"] = di
                 if d["viewable"]:
                     print(f"  indexing {s['title']} / {m['title']} / {d['label']}")
                     pages = extract_pages(d["path"])

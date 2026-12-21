@@ -17,7 +17,7 @@
   <div class="hero">
   <div class="eyebrow">Twin Cities Grace Fellowship</div>
   <h1>Sermon Library</h1>
-  <p class="sub">Slides, polished transcripts and study guides from Twin Cities Grace Fellowship.</p>
+  <p class="sub">Sermon notes, slides, polished transcripts and study guides from Twin Cities Grace Fellowship.</p>
   <form id="search-form" role="search" action="index.html" method="get">
     <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
            placeholder="Search by sermon, series, verse, or any phrase&hellip;">
@@ -29,41 +29,114 @@
 <main class="wrap main">
 <section id="results" hidden></section>
 <section id="browse">
-  <h2>Browse by series</h2>
+  <div class="filters" role="group" aria-label="Filter series"><button class="fchip" type="button" data-cat="all" aria-pressed="true">All series</button><button class="fchip" type="button" data-cat="Edification" aria-pressed="false">Edification</button><button class="fchip" type="button" data-cat="Topical Series" aria-pressed="false">Topical Series</button><span class="sep" aria-hidden="true"></span><button class="fchip" type="button" data-has="transcript" aria-pressed="false">Has transcript</button><button class="fchip" type="button" data-has="study-guide" aria-pressed="false">Has study guide</button><button class="fchip" type="button" data-has="slides" aria-pressed="false">Has slides</button><button class="fchip" type="button" data-has="notes" aria-pressed="false">Has notes</button></div>
+  <p id="no-match" class="empty" hidden>No series match those filters.</p>
+<section class="cat" data-cat="Edification">
+  <h2>Edification</h2>
   <div class="grid">
-<a class="card" href="s/come-to-bethlehem-and-see/">
-  <h3>Come to Bethlehem and See</h3>
-  <span class="count">4 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/ephesians/">
-  <h3>Ephesians</h3>
-  <span class="count">127 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/hebrews/">
-  <h3>Hebrews</h3>
-  <span class="count">1 sermon <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/letters-to-the-nations/">
-  <h3>Letters to the Nations</h3>
-  <span class="count">5 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/the-anatomy-of-the-local-church/">
-  <h3>The Anatomy of the Local Church</h3>
-  <span class="count">1 sermon <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/the-family/">
-  <h3>The Family</h3>
-  <span class="count">7 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/the-son-of-the-highest/">
-  <h3>The Son of the Highest</h3>
-  <span class="count">4 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
-<a class="card" href="s/union-in-christ/">
-  <h3>Union in Christ</h3>
-  <span class="count">4 sermons <span aria-hidden="true">&rarr;</span></span>
-</a>
+<article class="card" data-types="notes">
+  <a class="card-link" href="s/ephesians/">
+    <div class="thumb ph"><span>Ephesians</span></div>
+    <div class="card-body">
+      <h3>Ephesians</h3>
+      <p class="count">127 sermons</p>
+      
+      <div class="badges"><span class="badge">Notes</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="study-guide transcript">
+  <a class="card-link" href="s/hebrews/">
+    <div class="thumb ph"><span>Hebrews</span></div>
+    <div class="card-body">
+      <h3>Hebrews</h3>
+      <p class="count">1 sermon</p>
+      
+      <div class="badges"><span class="badge">Transcript</span><span class="badge">Study Guide</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
   </div>
+</section>
+<section class="cat" data-cat="Topical Series">
+  <h2>Topical Series</h2>
+  <div class="grid">
+<article class="card" data-types="study-guide transcript">
+  <a class="card-link" href="s/come-to-bethlehem-and-see/">
+    <div class="thumb ph"><span>Come to Bethlehem and See</span></div>
+    <div class="card-body">
+      <h3>Come to Bethlehem and See</h3>
+      <p class="count">4 sermons</p>
+      
+      <div class="badges"><span class="badge">Transcript</span><span class="badge">Study Guide</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="slides study-guide transcript">
+  <a class="card-link" href="s/letters-to-the-nations/">
+    <div class="thumb ph"><span>Letters to the Nations</span></div>
+    <div class="card-body">
+      <h3>Letters to the Nations</h3>
+      <p class="count">5 sermons</p>
+      
+      <div class="badges"><span class="badge">Transcript</span><span class="badge">Study Guide</span><span class="badge">Slides</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="transcript">
+  <a class="card-link" href="s/the-anatomy-of-the-local-church/">
+    <div class="thumb ph"><span>The Anatomy of the Local Church</span></div>
+    <div class="card-body">
+      <h3>The Anatomy of the Local Church</h3>
+      <p class="count">1 sermon</p>
+      
+      <div class="badges"><span class="badge">Transcript</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="study-guide transcript">
+  <a class="card-link" href="s/the-family/">
+    <div class="thumb ph"><span>The Family</span></div>
+    <div class="card-body">
+      <h3>The Family</h3>
+      <p class="count">7 sermons</p>
+      
+      <div class="badges"><span class="badge">Transcript</span><span class="badge">Study Guide</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="study-guide transcript">
+  <a class="card-link" href="s/the-son-of-the-highest/">
+    <div class="thumb"><img src="./covers/the-son-of-the-highest.jpg" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <h3>The Son of the Highest</h3>
+      <p class="count">4 sermons</p>
+      
+      <div class="badges"><span class="badge">Transcript</span><span class="badge">Study Guide</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+<article class="card" data-types="transcript">
+  <a class="card-link" href="s/union-in-christ/">
+    <div class="thumb ph"><span>Union in Christ</span></div>
+    <div class="card-body">
+      <h3>Union in Christ</h3>
+      <p class="count">4 sermons</p>
+      
+      <div class="badges"><span class="badge">Transcript</span></div>
+    </div>
+  </a>
+  <div class="card-gap"></div>
+</article>
+  </div>
+</section>
 </section>
 </main>
 <script src="./assets/app.js"></script>

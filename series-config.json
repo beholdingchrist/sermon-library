@@ -1,0 +1,11 @@
+{
+  "_help": "One entry per series title. category groups the home page. subsplash is the link to that series on Subsplash (leave blank to hide the link). image is optional: a file name in the covers folder. If you leave image out, covers/<series-name>.jpg or .png is used automatically.",
+  "Ephesians": {"category": "Edification", "subsplash": ""},
+  "Hebrews": {"category": "Edification", "subsplash": ""},
+  "Letters to the Nations": {"category": "Topical Series", "subsplash": ""},
+  "Union in Christ": {"category": "Topical Series", "subsplash": ""},
+  "The Anatomy of the Local Church": {"category": "Topical Series", "subsplash": ""},
+  "The Family": {"category": "Topical Series", "subsplash": ""},
+  "The Son of the Highest": {"category": "Topical Series", "subsplash": ""},
+  "Come to Bethlehem and See": {"category": "Topical Series", "subsplash": ""}
+}
