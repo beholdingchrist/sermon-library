@@ -88,8 +88,14 @@ def main():
                  '  "import": {"source": "G:\\\\My Drive\\\\TCGF\\\\Sermon Library"}')
     src = Path(src_txt)
     src_ok = src.is_dir() and not notes_only
+    drive_warning = ""
     if not src_ok and not notes_only:
-        sys.exit(f"Can't find the source folder: {src}\nIs Google Drive for desktop running and signed in?")
+        if icfg.get("notes_sources"):
+            drive_warning = (f"Google Drive folder not found ({src}). Skipped the Drive files; "
+                             f"imported sermon notes only. Is Google Drive for desktop running?")
+            print("WARNING: " + drive_warning)
+        else:
+            sys.exit(f"Can't find the source folder: {src}\nIs Google Drive for desktop running and signed in?")
 
     overrides = {key(k): v for k, v in load_json(OVERRIDES, {}).items()}
     type_map = {norm(k): v for k, v in icfg["folders"].items()}
@@ -214,6 +220,8 @@ def main():
         w.writerow(["Series", "Lesson", "Tab", "Source file", "Library path", "Action"])
         w.writerows(rows)
     rev_path = ROOT / "import-review.txt"
+    if drive_warning:
+        review.insert(0, drive_warning)
     rev_path.write_text("\n".join(review) + ("\n" if review else ""), encoding="utf-8")
 
     new = sum(1 for r in rows if r[5] == "NEW")
