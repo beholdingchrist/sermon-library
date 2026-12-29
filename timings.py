@@ -78,52 +78,6 @@ def align(blocks, words):
     return times
 
 
-def word_times(blocks, words, starts):
-    """{block number: [second for each word of the transcript]} for the blocks listed in starts."""
-    spoken, when = [], []
-    for w in words:
-        for t in _norm(w["w"]):
-            spoken.append(t)
-            when.append(w["s"])
-    written, spans = [], []
-    for kind, text in blocks:
-        start = len(written)
-        if kind != "h":
-            written.extend(_norm(text))
-        spans.append((start, len(written)))
-    at = {}
-    for a, b, size in difflib.SequenceMatcher(None, written, spoken, autojunk=False).get_matching_blocks():
-        if size >= 3:
-            for k in range(size):
-                at[a + k] = when[b + k]
-    out, latest = {}, 0.0
-    for n, (start, end) in enumerate(spans, 1):
-        if n not in starts:
-            continue
-        known = [i for i in range(start, end) if i in at]
-        if not known:
-            continue
-        row, j = [], 0
-        for i in range(start, end):
-            while j < len(known) and known[j] < i:
-                j += 1
-            if i in at:
-                sec = at[i]
-            else:                          # a word the captions have differently: place it between its neighbours
-                lo = known[j - 1] if j else None
-                hi = known[j] if j < len(known) else None
-                if lo is None:
-                    sec = at[hi] - 0.3 * (hi - i)
-                elif hi is None:
-                    sec = at[lo] + 0.3 * (i - lo)
-                else:
-                    sec = at[lo] + (at[hi] - at[lo]) * (i - lo) / (hi - lo)
-            latest = max(latest, sec)
-            row.append(round(latest, 2))
-        out[n] = row
-    return out
-
-
 def apply(cfg, series_list):
     """Give each lesson that has captions m["times"] = {block number: seconds}."""
     projects = clipper_projects(cfg.get("clipper_folder"))
@@ -142,28 +96,19 @@ def apply(cfg, series_list):
                 except ValueError:
                     pass
             src = projects.get((_slug(s["title"]), num))
-            key = f"{_slug(s['title'])}-{num}"
-            read_along = key in cfg.get("audio_lessons", []) and cfg.get("audio_base")
             stamp = int(src.stat().st_mtime) if src else None
-            words = None
-            if (old and old.get("text") == text_key and (not src or old.get("captions") == stamp)
-                    and not (read_along and src and not old.get("words"))):
-                times, words = old["times"], old.get("words")
+            if old and old.get("text") == text_key and (not src or old.get("captions") == stamp):
+                times = old["times"]
             elif src:
                 data = json.loads(src.read_text(encoding="utf-8"))
                 times = align(m["blocks"], data.get("words") or [])
-                if read_along:
-                    words = word_times(m["blocks"], data.get("words") or [], times)
                 SAVED.mkdir(exist_ok=True)
                 saved.write_text(json.dumps({"text": text_key, "captions": stamp, "duration": data.get("duration"),
-                                             "times": times, "words": words}), encoding="utf-8")
+                                             "times": times}), encoding="utf-8")
             else:
                 continue                   # no captions, or the transcript changed since they were matched
             if times:
                 m["times"] = {int(k): v for k, v in times.items()}
                 lessons += 1
-                if read_along and words:
-                    m["words"] = {int(k): v for k, v in words.items()}
-                    m["audio"] = cfg["audio_base"].rstrip("/") + "/" + key + ".mp3"
     if lessons:
         print(f"Click-to-play transcripts: {lessons} lesson(s).")

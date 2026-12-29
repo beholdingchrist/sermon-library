@@ -3,8 +3,6 @@
   "church_name": "Twin Cities Grace Fellowship",
   "tagline": "Sermon notes, slides, polished transcripts and study guides from Twin Cities Grace Fellowship.",
   "clipper_folder": "D:\\Sermon Clipper projects",
-  "audio_base": "https://pub-b4754dde34b44681a218fb87e6a2f6fa.r2.dev",
-  "audio_lessons": ["letters-to-the-nations-4", "letters-to-the-nations-5", "letters-to-the-nations-6"],
   "base_url": "https://beholdingchrist.github.io/sermon-library/",
   "import": {
     "source": "H:\\My Drive\\Beholding Christ\\Sermon Deliverables",

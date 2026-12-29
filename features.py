@@ -3,7 +3,7 @@ Scripture, topic pages, start here / latest lessons, sharing and Subsplash media
 import json
 import re
 from collections import Counter, defaultdict
-from html import escape, unescape
+from html import escape
 from pathlib import Path
 
 import reader
@@ -116,23 +116,7 @@ def _stamp(sec):
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
-def _word_spans(html, times):
-    """Wrap each spoken word of a paragraph so it can be lit as it is heard."""
-    out, k = [], 0
-    for part in re.split(r"(<[^>]+>)", html):
-        if part.startswith("<"):
-            out.append(part)
-            continue
-        text, last = unescape(part), 0
-        for hit in re.finditer(r"[A-Za-z0-9]+(?:['\u2019][A-Za-z]+)?", text):
-            out.append(esc(text[last:hit.start()]))
-            out.append(f'<span class="w" data-t="{times[min(k, len(times) - 1)]}">{esc(hit[0])}</span>')
-            last, k = hit.end(), k + 1
-        out.append(esc(text[last:]))
-    return "".join(out)
-
-
-def reading_panel(blocks, root, times=None, words=None, audio=""):
+def reading_panel(blocks, root, times=None):
     """times: {block number: seconds into the recording}, only when the lesson has a player."""
     times = times or {}
 
@@ -142,12 +126,6 @@ def reading_panel(blocks, root, times=None, words=None, audio=""):
         return (f'<button type="button" class="at" data-t="{times[n]}" '
                 f'aria-label="Play from {_stamp(times[n])}">&#9654; {_stamp(times[n])}</button> ')
 
-    words = words if audio and words else {}
-
-    def body(n, text):
-        html = link_refs(text, root)
-        return _word_spans(html, words[n]) if n in words else html
-
     parts, toc, n = [], [], 0
     for kind, text in blocks:
         n += 1
@@ -155,18 +133,15 @@ def reading_panel(blocks, root, times=None, words=None, audio=""):
             toc.append(f'<li><a href="#read/b{n}">{esc(text)}</a></li>')
             parts.append(f'<h2 id="b{n}">{esc(text)}</h2>')
         elif kind == "q":
-            parts.append(f'<blockquote id="b{n}">{play(n)}{body(n, text)}</blockquote>')
+            parts.append(f'<blockquote id="b{n}">{play(n)}{link_refs(text, root)}</blockquote>')
         else:
-            parts.append(f'<p id="b{n}">{play(n)}{body(n, text)}</p>')
+            parts.append(f'<p id="b{n}">{play(n)}{link_refs(text, root)}</p>')
     outline = (f'<nav class="outline" aria-label="In this lesson"><details open><summary>In this lesson</summary>'
                f'<ol>{"".join(toc)}</ol></details></nav>') if len(toc) > 1 else ""
     find = ('<div class="find" role="search" data-read="1"><label for="find-read">Find in this lesson</label>'
             '<input id="find-read" type="search" autocomplete="off" placeholder="Type a word or phrase">'
             '<div class="find-drop"><div class="find-status" aria-live="polite"></div><ul class="find-list"></ul></div></div>')
     tip = ('<p class="at-tip">Click a time to hear that part of the lesson.</p>') if times else ""
-    if words:
-        tip = ('<p class="at-tip">Press play, or click a time, and each word lights up as it is spoken.</p>'
-               f'<div class="ra-slot"><div class="ra-box"><audio class="ra" controls preload="none" src="{esc(audio)}"></audio></div></div>')
     return (f'<section class="panel" id="panel-read" data-panel="read" hidden>\n'
             f'<div class="toolbar"><button type="button" class="btn ghost" data-size="-1" aria-label="Smaller text">A&minus;</button>'
             f'<button type="button" class="btn ghost" data-size="1" aria-label="Larger text">A+</button>'

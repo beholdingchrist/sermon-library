@@ -297,7 +297,7 @@
     var frame = player.querySelector('iframe'), home = frame.getAttribute('src').split('?')[0];
     document.addEventListener('click', function (e) {
       var at = e.target.closest && e.target.closest('button.at');
-      if (!at || document.querySelector('audio.ra')) return;
+      if (!at) return;
       frame.removeAttribute('loading');
       frame.src = home + '?t=' + at.getAttribute('data-t') + '&autoplay=1';
       document.querySelectorAll('.at-now').forEach(function (p) { p.classList.remove('at-now'); });
@@ -308,66 +308,6 @@
                         : slot.getBoundingClientRect().bottom < 0);
       }
     });
-    /* read along: the lesson's own audio, with each word lit as it is spoken */
-    var ra = document.querySelector('audio.ra'), floatAudio = function () {};
-    if (ra) {
-      var raSlot = ra.closest('.ra-slot'), raBox = ra.closest('.ra-box'), started = false, raGone = false;
-      var spans = [].slice.call(document.querySelectorAll('.reader .w')), starts = spans.map(function (w) { return +w.getAttribute('data-t'); });
-      var now = null, para = null, timer = null;
-      var onScreen = function (el) {
-        var r = el.getBoundingClientRect();
-        if (!inFrame) return r.bottom > 0 && r.top < window.innerHeight - 90;
-        if (!seen) return false;
-        var top = r.top + window.pageYOffset;
-        return top + r.height > seen.top && top < seen.bottom - 90;
-      };
-      floatAudio = function () {
-        var past = inFrame ? !!seen && raSlot.getBoundingClientRect().bottom + window.pageYOffset < seen.top + 40
-                           : raGone;
-        var on = started && past && raSlot.offsetParent !== null;
-        raBox.classList.toggle('mini', on); raBox.classList.toggle('framed', on && inFrame);
-        if (!on || !inFrame) { raBox.style.top = raBox.style.left = ''; return; }
-        var box = (raBox.offsetParent || document.body).getBoundingClientRect();
-        raBox.style.top = Math.round(seen.bottom - raBox.offsetHeight - 14 - (box.top + window.pageYOffset)) + 'px';
-        raBox.style.left = Math.round((document.documentElement.clientWidth - raBox.offsetWidth) / 2 - (box.left + window.pageXOffset)) + 'px';
-      };
-      var light = function () {
-        var t = ra.currentTime + 0.15, lo = 0, hi = starts.length - 1, i = -1;
-        while (lo <= hi) { var mid = (lo + hi) >> 1; if (starts[mid] <= t) { i = mid; lo = mid + 1; } else hi = mid - 1; }
-        var w = spans[i] || null;
-        if (w === now) return;
-        if (now) now.classList.remove('w-now');
-        now = w;
-        if (!w) return;
-        w.classList.add('w-now');
-        var p = w.closest('p, blockquote');
-        if (p === para) return;
-        var follow = !para || onScreen(para);
-        document.querySelectorAll('.at-now').forEach(function (x) { x.classList.remove('at-now'); });
-        para = p; p.classList.add('at-now');
-        if (follow && p.offsetParent !== null && !onScreen(w)) w.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      };
-      ra.addEventListener('play', function () {
-        if (!started) { started = true; dismissed = true; setMini(false); frame.src = home; }   // one sound at a time
-        raGone = !inFrame && raSlot.getBoundingClientRect().bottom < 0;
-        clearInterval(timer); timer = setInterval(light, 80); floatAudio();
-      });
-      ra.addEventListener('pause', function () { clearInterval(timer); });
-      ra.addEventListener('seeked', light);
-      // no audio file: go back to the video player for the times
-      ra.addEventListener('error', function () { clearInterval(timer); raSlot.remove(); ra = null; });
-      document.addEventListener('click', function (e) {
-        var at = e.target.closest && e.target.closest('button.at');
-        if (!at || !ra) return;
-        para = null;
-        ra.currentTime = +at.getAttribute('data-t');
-        ra.play();
-      });
-      if (!inFrame) window.addEventListener('scroll', function () {
-        var gone = raSlot.getBoundingClientRect().bottom < 0;
-        if (gone !== raGone) { raGone = gone; floatAudio(); }
-      }, { passive: true });
-    }
     if (!inFrame) {
       new IntersectionObserver(function (es) {
         setMini(!es[0].isIntersecting && es[0].boundingClientRect.top < 0);
@@ -387,7 +327,6 @@
         seen = { top: Math.min.apply(null, ids) * STEP, bottom: Math.max.apply(null, ids) * STEP };
         var slotBottom = slot.getBoundingClientRect().bottom + window.pageYOffset;
         setMini(slotBottom < seen.top + STEP);
-        floatAudio();
       });
       var lay = function () {
         var n = Math.floor((document.body.getBoundingClientRect().height - 2) / STEP);

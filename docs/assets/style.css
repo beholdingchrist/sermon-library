@@ -479,10 +479,3 @@ h2, h3, .row-title, .tile strong, .thumb.ph span, .result .r-title { font-family
 .at-now { background: rgba(128, 192, 201, .25); border-radius: 6px; }
 .at-tip { font-family: Lato, sans-serif; font-size: .75rem; color: var(--slate); margin-top: 0; }
 .panel.dark .at { background: #13283b; color: #e6eef2; }
-
-/* read along */
-.ra-slot { height: 54px; margin: 0 0 18px; }
-.ra-box audio { display: block; width: 100%; height: 44px; }
-.ra-box.mini { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; width: min(420px, calc(100vw - 24px)); z-index: 41; padding: 6px; background: var(--navy); border-radius: 999px; box-shadow: 0 10px 30px rgba(0, 20, 40, .45); }
-.ra-box.mini.framed { position: absolute; bottom: auto; transform: none; }
-.w-now { background: var(--gold); color: #002e53; border-radius: 3px; box-shadow: 0 0 0 2px var(--gold); }
