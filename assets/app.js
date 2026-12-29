@@ -42,6 +42,10 @@
         if (slug === 'bible') showBible(page, term);
         var v = p.querySelector('.viewer[data-src]');
         if (!v) return;
+        // arriving from a search match: draw that page ourselves, with the words marked
+        if (page && term) { showPage(p, v, page, term); return; }
+        hidePage(p);
+        v.hidden = false;
         if (!canInline) {
           v.hidden = true;
           p.querySelector('.nopdf').hidden = false;
@@ -49,6 +53,8 @@
         }
         var want = v.getAttribute('data-src') + (page ? '#page=' + encodeURIComponent(page) + (term ? '&search=' + encodeURIComponent(term) : '') : '');
         var f = v.querySelector('iframe');
+        // a PDF viewer ignores a new page number in the same frame, so start a fresh one
+        if (f && f.getAttribute('data-want') !== want) { f.remove(); f = null; }
         if (!f) {
           f = document.createElement('iframe');
           f.title = 'Document viewer';
@@ -269,15 +275,179 @@
 
   /* ------------------------------------------------------------ video/audio stays with you while you read */
   var slot = document.querySelector('.player-slot');
-  if (slot && !inFrame && 'IntersectionObserver' in window) {
-    var player = slot.querySelector('.player'), shut = player.querySelector('.player-close'), used = false, dismissed = false;
-    window.addEventListener('blur', function () { if (document.activeElement === player.querySelector('iframe')) used = true; });
-    new IntersectionObserver(function (es) {
-      var away = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
-      var mini = away && used && !dismissed;
+  if (slot && 'IntersectionObserver' in window) {
+    var player = slot.querySelector('.player'), shut = player.querySelector('.player-close'), dismissed = false, mini = false;
+    var seen = null;   // the part of this page the visitor can see, when it sits inside the church page
+    var setMini = function (on) {
+      mini = on && !dismissed;
       player.classList.toggle('mini', mini); shut.hidden = !mini;
-    }).observe(slot);
-    shut.addEventListener('click', function () { dismissed = true; player.classList.remove('mini'); shut.hidden = true; });
+      player.classList.toggle('framed', mini && inFrame);
+      if (!mini) player.style.top = player.style.left = '';
+      else if (inFrame) place();
+    };
+    var place = function () {
+      var host = player.offsetParent || document.body, box = host.getBoundingClientRect();
+      var w = player.offsetWidth, h = player.offsetHeight;
+      player.style.top = Math.round(seen.bottom - h - 14 - (box.top + window.pageYOffset)) + 'px';
+      player.style.left = Math.round(document.documentElement.clientWidth - w - 14 - (box.left + window.pageXOffset)) + 'px';
+    };
+    shut.addEventListener('click', function () { dismissed = true; setMini(false); });
+    if (!inFrame) {
+      new IntersectionObserver(function (es) {
+        setMini(!es[0].isIntersecting && es[0].boundingClientRect.top < 0);
+      }).observe(slot);
+    } else {
+      // A framed page is as tall as its contents and never scrolls itself. Thin markers down the page
+      // tell us which stretch is on the visitor's screen, without any change to the church page.
+      var STEP = 60, marks = [], on = {};
+      var rail = document.createElement('div');
+      rail.setAttribute('aria-hidden', 'true');
+      rail.style.cssText = 'position:absolute;left:0;top:0;width:2px;height:0;pointer-events:none';
+      document.body.appendChild(rail);
+      var watcher = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { var i = e.target._i; if (e.isIntersecting) on[i] = 1; else delete on[i]; });
+        var ids = Object.keys(on).map(Number);
+        if (!ids.length) return;
+        seen = { top: Math.min.apply(null, ids) * STEP, bottom: Math.max.apply(null, ids) * STEP };
+        var slotBottom = slot.getBoundingClientRect().bottom + window.pageYOffset;
+        setMini(slotBottom < seen.top + STEP);
+      });
+      var lay = function () {
+        var n = Math.floor((document.body.getBoundingClientRect().height - 2) / STEP);
+        while (marks.length < n) {
+          var m = document.createElement('div');
+          m._i = marks.length;
+          m.style.cssText = 'position:absolute;left:0;width:2px;height:2px;top:' + marks.length * STEP + 'px';
+          rail.appendChild(m); marks.push(m); watcher.observe(m);
+        }
+        while (marks.length > Math.max(0, n)) { var last = marks.pop(); watcher.unobserve(last); delete on[last._i]; rail.removeChild(last); }
+      };
+      lay();
+      if ('ResizeObserver' in window) new ResizeObserver(lay).observe(document.body);
+    }
+  }
+
+  /* ------------------------------------------------------------ a page of the PDF with the words marked */
+  var pdfLib = null, pdfDocs = {};
+  function loadPdf(url) {
+    if (!pdfLib) pdfLib = import(new URL(root + 'assets/pdfjs/pdf.min.js', location.href).href).then(function (lib) {
+      lib.GlobalWorkerOptions.workerSrc = new URL(root + 'assets/pdfjs/pdf.worker.min.js', location.href).href;
+      return lib;
+    });
+    return pdfLib.then(function (lib) {
+      if (!pdfDocs[url]) pdfDocs[url] = lib.getDocument({ url: url, isEvalSupported: false }).promise;
+      return pdfDocs[url].then(function (doc) { return { lib: lib, doc: doc }; });
+    });
+  }
+
+  function findRegex(term) {
+    var words = String(term).replace(/^"|"$/g, '').split(/\s+/).filter(Boolean).map(function (w) {
+      return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['\u2019]/g, "['\u2019]?");
+    });
+    return words.length ? new RegExp(words.join('[^A-Za-z0-9]+'), 'ig') : null;
+  }
+
+  // boxes (in canvas pixels) around every match on the page
+  function matchBoxes(lib, content, viewport, term, ctx) {
+    var text = '', runs = [], prev = null;
+    content.items.forEach(function (it) {
+      if (typeof it.str !== 'string') return;
+      if (prev && it.str && !/\s$/.test(text)) {
+        var sameLine = Math.abs(it.transform[5] - prev.transform[5]) < 2;
+        if (!sameLine || it.transform[4] - (prev.transform[4] + prev.width) > (it.height || 10) * 0.15) text += ' ';
+      }
+      runs.push({ it: it, at: text.length });
+      text += it.str;
+      if (it.hasEOL) text += ' ';
+      if (it.str) prev = it;
+    });
+    var re = findRegex(term), boxes = [], m;
+    if (!re) return boxes;
+    while ((m = re.exec(text))) {
+      var from = m.index, to = from + m[0].length, first = true;
+      runs.forEach(function (r) {
+        var s = r.it.str, a = Math.max(from - r.at, 0), b = Math.min(to - r.at, s.length);
+        if (b <= a) return;
+        var t = lib.Util.transform(viewport.transform, r.it.transform), h = Math.hypot(t[2], t[3]);
+        var full = r.it.width * viewport.scale;
+        ctx.font = h + 'px serif';
+        var unit = full / (ctx.measureText(s).width || 1);
+        boxes.push({ x: t[4] + ctx.measureText(s.slice(0, a)).width * unit, y: t[5] - h * 0.86,
+                     w: ctx.measureText(s.slice(a, b)).width * unit, h: h * 1.12, start: first });
+        first = false;
+      });
+    }
+    return boxes;
+  }
+
+  function hidePage(panel) {
+    var view = panel.querySelector('.hl');
+    if (view) view.remove();
+  }
+
+  function showPage(panel, viewer, pageNo, term) {
+    var view = panel.querySelector('.hl');
+    if (!view) {
+      view = document.createElement('div');
+      view.className = 'hl';
+      view.innerHTML = '<div class="hl-bar"><button type="button" class="btn ghost" data-go="-1" aria-label="Previous page">&lsaquo;</button>' +
+        '<span class="hl-status" aria-live="polite"></span><button type="button" class="btn ghost" data-go="1" aria-label="Next page">&rsaquo;</button>' +
+        '<button type="button" class="btn ghost hl-close">Show whole document</button></div><div class="hl-page"></div>';
+      viewer.parentNode.insertBefore(view, viewer);
+      view.querySelector('.hl-close').addEventListener('click', function () {
+        location.hash = '#' + panel.getAttribute('data-panel') + '/' + view._page;
+      });
+      view.querySelectorAll('[data-go]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          drawPage(view, viewer, Math.max(1, Math.min(view._total || 1, view._page + +btn.getAttribute('data-go'))), view._term, false);
+        });
+      });
+    }
+    viewer.hidden = true;
+    var none = panel.querySelector('.nopdf');
+    if (none) none.hidden = true;
+    drawPage(view, viewer, +pageNo || 1, term, true);
+  }
+
+  function drawPage(view, viewer, pageNo, term, jump) {
+    var status = view.querySelector('.hl-status'), holder = view.querySelector('.hl-page'), turn = view._turn = (view._turn || 0) + 1;
+    view._page = pageNo; view._term = term;
+    status.textContent = 'Loading page ' + pageNo + '\u2026';
+    if (jump) setTimeout(function () { view.scrollIntoView({ block: 'start' }); }, 30);
+    loadPdf(viewer.getAttribute('data-src')).then(function (p) {
+      return p.doc.getPage(pageNo).then(function (page) {
+        var width = Math.min(holder.clientWidth || 800, 900), base = page.getViewport({ scale: 1 });
+        var ratio = Math.min(window.devicePixelRatio || 1, 2), viewport = page.getViewport({ scale: width / base.width * ratio });
+        var canvas = document.createElement('canvas');
+        canvas.width = viewport.width; canvas.height = viewport.height;
+        var ctx = canvas.getContext('2d');
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+          return page.getTextContent();
+        }).then(function (content) {
+          if (view._turn !== turn) return;
+          var sheet = document.createElement('div');
+          sheet.className = 'hl-sheet'; sheet.style.maxWidth = width + 'px';
+          sheet.appendChild(canvas);
+          var boxes = matchBoxes(p.lib, content, viewport, term, ctx), first = null, count = 0;
+          boxes.forEach(function (b) {
+            var mark = document.createElement('span');
+            mark.className = 'hl-mark';
+            mark.style.left = (b.x / viewport.width * 100) + '%'; mark.style.top = (b.y / viewport.height * 100) + '%';
+            mark.style.width = (b.w / viewport.width * 100) + '%'; mark.style.height = (b.h / viewport.height * 100) + '%';
+            sheet.appendChild(mark);
+            if (b.start) count++;
+            first = first || mark;
+          });
+          holder.innerHTML = ''; holder.appendChild(sheet);
+          view._total = p.doc.numPages;
+          status.textContent = 'Page ' + pageNo + ' of ' + p.doc.numPages + (count ? ' \u00b7 ' + count + ' highlighted' : ' \u00b7 no match on this page');
+          reportHeight();
+          if (jump && first) setTimeout(function () { first.scrollIntoView({ block: 'center' }); }, 80);
+        });
+      });
+    }).catch(function () {
+      if (view._turn === turn) status.textContent = 'This page could not be drawn. Use Open full screen above.';
+    });
   }
 
   /* ------------------------------------------------------------ find inside a document */
@@ -336,9 +506,9 @@
     list.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-page]');
       if (!b) return;
-      location.hash = '#' + slug + '/' + b.getAttribute('data-page') + '/' + encodeURIComponent(input.value.trim());
-      var v = box.closest('.panel').querySelector('.viewer');
-      if (v && !v.hidden) setOpen(false);
+      var next = '#' + slug + '/' + b.getAttribute('data-page') + '/' + encodeURIComponent(input.value.trim());
+      if (location.hash === next) window.dispatchEvent(new Event('hashchange')); else location.hash = next;
+      setOpen(false);
     });
   });
 
