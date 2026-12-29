@@ -172,30 +172,104 @@ def _lessons(series_list):
             yield s, m
 
 
-def _tile(s, m, note, pretty_date):
-    meta = " &middot; ".join(x for x in (esc(s["title"]), esc(pretty_date(m["date"]))) if x)
-    extra = f'<p>{esc(note)}</p>' if note else ""
-    return (f'<a class="tile" href="s/{s["slug"]}/{m["slug"]}/"><span class="eyebrow">{meta}</span>'
-            f'<strong>{esc(m["title"])}</strong>{extra}</a>')
+def _dated(series_list):
+    return sorted((x for x in _lessons(series_list) if re.match(r"^\d{4}-\d\d-\d\d$", x[1]["date"])),
+                  key=lambda x: x[1]["date"], reverse=True)
 
 
-def home_sections(cfg, series_list, pretty_date):
-    by_key = {}
+def hero_feature(cfg, series_list, pretty_date, thumb_html):
+    """The newest lesson, shown large at the top of the home page."""
+    dated = _dated(series_list)
+    if not dated:
+        return ""
+    s, m = dated[0]
+    base = f's/{s["slug"]}/{m["slug"]}/'
+    watch = (f'<a class="pill ghost" href="{base}#watch">&#9654; Watch or listen</a>'
+             if player(cfg, s, m) else "")
+    return (f'<div class="feature"><div class="feature-text"><div class="eyebrow">Latest lesson</div>'
+            f'<h2><a href="{base}">{esc(m["title"])}</a></h2>'
+            f'<p class="feature-meta">{esc(s["title"])} <span aria-hidden="true">|</span> {esc(pretty_date(m["date"]))}</p>'
+            f'<div class="pills"><a class="pill" href="{base}">Read the lesson</a>{watch}</div></div>'
+            f'<a class="feature-art" href="{base}" tabindex="-1" aria-hidden="true">{thumb_html(s, "./")}</a></div>')
+
+
+def browse_strip():
+    cols = [("Series", "Study a book or subject in order", "series/"),
+            ("Scripture", "Find lessons by book and chapter", "scripture/"),
+            ("Topic", "Follow one subject across series", "topics/")]
+    return '<nav class="strip" aria-label="Browse the library">' + "".join(
+        f'<div class="strip-col"><div class="eyebrow">Browse by {t.lower()}</div><p>{esc(d)}</p>'
+        f'<a class="pill ghost" href="{h}">Browse by {t.lower()} &rarr;</a></div>' for t, d, h in cols) + '</nav>'
+
+
+def latest_section(series_list, pretty_date, thumb_html):
+    cards = []
+    for s, m in _dated(series_list)[1:5]:
+        cards.append(f'<a class="tile" href="s/{s["slug"]}/{m["slug"]}/">{thumb_html(s, "./")}'
+                     f'<span class="tile-body"><span class="eyebrow">{esc(s["title"])}</span>'
+                     f'<strong>{esc(m["title"])}</strong><span class="meta">{esc(pretty_date(m["date"]))}</span></span></a>')
+    return f'<h2 class="rule">Latest lessons</h2><div class="tiles latest">{"".join(cards)}</div>' if cards else ""
+
+
+# --------------------------------------------------------------------------- welcome
+def gospel_link(cls, label):
+    # without JavaScript this is an ordinary link to the church's good news page
+    return (f'<a class="{cls}" data-gospel href="https://twincitiesgracefellowship.com/good-news" '
+            f'target="_blank" rel="noopener" aria-haspopup="dialog">{label}</a>')
+
+
+def gospel_box(cfg):
+    g = cfg.get("_features", {}).get("gospel")
+    if not g:
+        return ""
+    parts = "".join(f'<p>{esc(t)}</p><blockquote>{esc(q)} <cite>{esc(r)}</cite></blockquote>' for t, q, r in g["parts"])
+    links = "".join(f'<a class="pill {"solid" if not i else "line"}" href="{esc(u)}" target="_blank" rel="noopener">{esc(n)}</a>'
+                    for i, (n, u) in enumerate(g["links"]))
+    return (f'<div class="gospel" id="gospel" hidden><div class="gospel-card" role="dialog" aria-modal="true" '
+            f'aria-labelledby="gospel-title" tabindex="-1"><button type="button" class="gospel-close" aria-label="Close">&times;</button>'
+            f'<h2 id="gospel-title">{esc(g["title"])}</h2>{parts}<p>{esc(g["closing"])}</p>'
+            f'<div class="pills">{links}</div></div></div>')
+
+
+def steps_band():
+    steps = [("Read", "the passage in the KJV"), ("Observe", "what the text says"),
+             ("Interpret", "what it means"), ("Apply", "it to your life")]
+    cells = "".join(f'<li><strong>{a}</strong><span>{b}</span></li>' for a, b in steps)
+    return f'<div class="stepsband"><ol class="steps">{cells}</ol></div>'
+
+
+def immerse_section():
+    return ('<section class="immerse">'
+            '<h2>Immerse yourself in God&rsquo;s Word</h2>'
+            '<p>Do more than visit the Scriptures. Stay in them. Read a passage, then read it again. '
+            'Listen to the lesson, follow each reference back to your Bible, and give the Word time to '
+            'shape how you think and live.</p>'
+            '</section>')
+
+
+# --------------------------------------------------------------------------- Bible tab
+def mark_passages(series_list, texts):
+    """Choose the passage each lesson's Bible tab opens at."""
     for s, m in _lessons(series_list):
-        num = re.match(r"^Lesson (\d+)\b", m["title"])
-        by_key[(s["title"], int(num[1]) if num else m.get("order"))] = (s, m)
-    start = [_tile(*by_key[(t, n)], note, pretty_date)
-             for t, n, note in cfg.get("_features", {}).get("start_here", []) if (t, n) in by_key]
-    dated = sorted((x for x in _lessons(series_list) if re.match(r"^\d{4}-\d\d-\d\d$", x[1]["date"])),
-                   key=lambda x: x[1]["date"], reverse=True)[:4]
-    out = ('<div class="ways"><a class="way" href="scripture/">Browse by Scripture</a>'
-           '<a class="way" href="topics/">Browse by topic</a></div>')
-    if start:
-        out += f'<h2>Start here</h2><div class="tiles">{"".join(start)}</div>'
-    if dated:
-        out += (f'<h2>Latest lessons</h2><div class="tiles">'
-                f'{"".join(_tile(s, m, "", pretty_date) for s, m in dated)}</div>')
-    return out
+        count = Counter()
+        for _, _, book, ch, _, _ in find_refs(texts.get(id(m), "")):
+            count[(book, ch)] += 1
+        own = bslug(s["title"])
+        given = next(((b, c) for _, _, b, c, _, _ in find_refs(m["scripture"] or "")), None)
+        best = next((k for k, _ in count.most_common() if k[0] == own), None)
+        m["passage"] = given or best or (count.most_common(1)[0][0] if count else (own if own in NAMES else "john", 1))
+
+
+def bible_panel(m):
+    book, ch = m.get("passage") or ("john", 1)
+    books = "".join(f'<option value="{bslug(b)}" data-chapters="{len(VERSES[bslug(b)])}">{esc(b)}</option>' for b in BOOKS)
+    return (f'<section class="panel" id="panel-bible" data-panel="bible" data-book="{book}" data-chapter="{ch}" hidden>\n'
+            f'<div class="toolbar bible-bar"><button type="button" class="btn ghost bible-back" hidden>&larr; Back to the lesson</button>'
+            f'<label>Book <select class="bible-book">{books}</select></label>'
+            f'<label>Chapter <select class="bible-chapter"></select></label>'
+            f'<button type="button" class="btn ghost" data-step="-1" aria-label="Previous chapter">&lsaquo;</button>'
+            f'<button type="button" class="btn ghost" data-step="1" aria-label="Next chapter">&rsaquo;</button></div>\n'
+            f'<article class="reader bible" aria-live="polite"><h2></h2><div class="bible-text">Loading&hellip;</div></article>\n</section>')
 
 
 # --------------------------------------------------------------------------- Scripture and topic pages

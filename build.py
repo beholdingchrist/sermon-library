@@ -34,7 +34,7 @@ ASSETS = ROOT / "assets"
 COVERS = ROOT / "covers"
 
 DEFAULT_CONFIG = {
-    "site_title": "Sermon Library",
+    "site_title": "Beholding Christ Library",
     "church_name": "Twin Cities Grace Fellowship",
     "tagline": "Slides, polished transcripts and study guides.",
     "base_url": "https://YOUR-GITHUB-NAME.github.io/sermon-library/",
@@ -275,7 +275,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a></div>
+    <div class="toplinks"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}</div>
     <form class="mini-search" action="{root}index.html" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
     </form>
@@ -287,6 +287,8 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
   </div>
   <nav class="crumbs" aria-label="You are here"><div class="wrap">{crumbs}</div></nav>
   <div class="wrap">"""
+    # a new address whenever a file changes, so browsers never pair new pages with old styles
+    ver = {n: file_hash(ASSETS / n)[:8] for n in ("style.css", "app.js")}
     meta_desc = f'<meta name="description" content="{esc(desc)}">' if desc else ""
     return f"""<!doctype html>
 <html lang="en" data-root="{root}">
@@ -297,8 +299,8 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 {meta_desc}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{root}assets/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{root}assets/style.css?v={ver["style.css"]}">
 </head>
 <body>
 <header class="banner">
@@ -310,7 +312,8 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 <main class="wrap main">
 {body}
 </main>
-<script src="{root}assets/app.js"></script>
+{features.gospel_box(cfg)}
+<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
 </body>
 </html>
 """
@@ -335,7 +338,7 @@ def thumb_html(s, root):
     return f'<div class="thumb ph"><span>{esc(s["title"])}</span></div>'
 
 
-def build_index_page(cfg, series_list):
+def series_grid(series_list, root):
     cats = [c for c in CAT_ORDER if any(s["category"] == c for s in series_list)]
     cats += sorted({s["category"] for s in series_list} - set(CAT_ORDER))
     present = set().union(*[series_types(s) for s in series_list])
@@ -350,8 +353,8 @@ def build_index_page(cfg, series_list):
             sub = (f'<a class="sub-link" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">'
                    f'Watch on Subsplash <span aria-hidden="true">&#8599;</span></a>') if s.get("subsplash") else '<div class="card-gap"></div>'
             cards.append(f"""<article class="card" data-types="{' '.join(sorted(types))}">
-  <a class="card-link" href="s/{s['slug']}/">
-    {thumb_html(s, './')}
+  <a class="card-link" href="{root}s/{s['slug']}/">
+    {thumb_html(s, root)}
     <div class="card-body">
       <h3>{esc(s['title'])}</h3>
       <p class="count">{n} sermon{'s' if n != 1 else ''}</p>
@@ -372,23 +375,40 @@ def build_index_page(cfg, series_list):
     has_chips = "".join(
         f'<button class="fchip" type="button" data-has="{key}" aria-pressed="false">Has {lab.lower()}</button>'
         for key, lab in BADGES if key in present)
+    return f"""<div class="filters" role="group" aria-label="Filter series">{cat_chips}<span class="sep" aria-hidden="true"></span>{has_chips}</div>
+  <p id="no-match" class="empty" hidden>No series match those filters.</p>
+{chr(10).join(sections)}"""
+
+
+def build_all_series_page(cfg, series_list):
+    banner = (f'<div class="eyebrow">{esc(cfg["church_name"])}</div><h1>All series</h1>'
+              '<p class="sub">Study a book or subject in order.</p>')
+    crumbs = ('<a href="../index.html">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+              '<span aria-current="page">All series</span>')
+    return page(cfg, f"All series | {cfg['site_title']}", series_grid(series_list, "../"), "../",
+                banner=banner, crumbs=crumbs)
+
+
+def build_index_page(cfg, series_list):
     banner = f"""<div class="hero">
   <div class="eyebrow">{esc(cfg['church_name'])}</div>
   <h1>{esc(cfg['site_title'])}</h1>
-  <p class="sub">{esc(cfg['tagline'])}</p>
+  {features.gospel_link("gospel-btn", "New here? Hear the good news")}
+  {features.immerse_section()}
+</div>"""
+    body = f"""<div class="searchbar">
   <form id="search-form" role="search" action="index.html" method="get">
     <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
            placeholder="Search by sermon, series, verse, or any phrase&hellip;">
   </form>
   <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
-</div>"""
-    body = f"""<section id="results" hidden></section>
+</div>
+<section id="results" hidden></section>
 <section id="browse">
-  {features.home_sections(cfg, series_list, pretty_date)}
-  <h2>All series</h2>
-  <div class="filters" role="group" aria-label="Filter series">{cat_chips}<span class="sep" aria-hidden="true"></span>{has_chips}</div>
-  <p id="no-match" class="empty" hidden>No series match those filters.</p>
-{chr(10).join(sections)}
+  {features.steps_band()}
+  <div class="featurebar">{features.hero_feature(cfg, series_list, pretty_date, thumb_html)}</div>
+  {features.browse_strip()}
+  {features.latest_section(series_list, pretty_date, thumb_html)}
 </section>"""
     return page(cfg, cfg["site_title"], body, "./", banner=banner, topbar=False)
 
@@ -477,8 +497,9 @@ def build_sermon_page(cfg, s, i, file_urls):
     lesson_path = f"s/{s['slug']}/{m['slug']}/"
     body = f"""{desc}
 {features.player(cfg, s, m)}
-<div class="tabs" role="tablist">{''.join(tabs)}{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
+<div class="tabs" role="tablist">{''.join(tabs)}<a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
+{features.bible_panel(m)}
 <div class="prevnext">{prev_link}{next_link}</div>"""
     return page(cfg, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, "../../../",
                 desc=m["description"], banner=banner, crumbs=crumbs)
@@ -520,7 +541,7 @@ def main():
         sys.exit("Nothing to build. Add PDFs under library/<Series>/<Sermon>/ and run again.")
 
     OUT.mkdir(exist_ok=True)
-    for sub in ("s", "text", "assets"):
+    for sub in ("s", "series", "text", "assets"):
         shutil.rmtree(OUT / sub, ignore_errors=True)
     (OUT / "s").mkdir()
     (OUT / "text").mkdir()
@@ -592,6 +613,9 @@ def main():
 
     # pages
     (OUT / "index.html").write_text(build_index_page(cfg, series_list), encoding="utf-8")
+    (OUT / "series").mkdir(exist_ok=True)
+    (OUT / "series" / "index.html").write_text(build_all_series_page(cfg, series_list), encoding="utf-8")
+    features.mark_passages(series_list, texts)
     for s in series_list:
         sdir = OUT / "s" / s["slug"]
         sdir.mkdir(parents=True, exist_ok=True)
@@ -627,7 +651,7 @@ EMBED_SNIPPET = """<!-- TCGF Sermon Library: paste this whole block into a Subsp
 <div id="tcgf-library-wrap" style="width:100%;">
   <iframe id="tcgf-library"
           src="__BASE__"
-          title="Sermon Library"
+          title="Beholding Christ Library"
           loading="lazy"
           style="width:100%;height:900px;border:0;display:block;"></iframe>
 </div>

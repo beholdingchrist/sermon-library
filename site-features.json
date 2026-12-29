@@ -1,22 +1,5 @@
 {
-  "_help": "start_here: the lessons shown to new visitors (series title, lesson number, one line). topics: a lesson appears under a topic when its documents use these words often enough.",
-  "start_here": [
-    [
-      "Ephesians",
-      1,
-      "Where the verse-by-verse study of Ephesians begins."
-    ],
-    [
-      "The Family",
-      1,
-      "God's design for the home, from the beginning."
-    ],
-    [
-      "The Son of the Highest",
-      1,
-      "Who Jesus is and why He came."
-    ]
-  ],
+  "_help": "topics: a lesson appears under a topic when its documents use these words often enough.",
   "topics": [
     {
       "title": "Grace",
@@ -102,5 +85,44 @@
         "family"
       ]
     }
-  ]
+  ],
+  "gospel": {
+    "title": "The good news",
+    "parts": [
+      [
+        "At the heart of everything we do is the good news of Jesus Christ. We believe there is one true God who created all things and is holy, just, and loving. All people have sinned and fallen short of God's perfect standard.",
+        "For all have sinned, and come short of the glory of God.",
+        "Romans 3:23"
+      ],
+      [
+        "God demonstrated His love by sending His Son, Jesus Christ, to live a sinless life, die on the cross for our sins, and rise again from the dead.",
+        "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
+        "Romans 5:8"
+      ],
+      [
+        "Salvation is a gift of God's grace, received by turning to Christ in faith and trusting Him alone.",
+        "For by grace are ye saved through faith; and that not of yourselves: it is the gift of God.",
+        "Ephesians 2:8"
+      ]
+    ],
+    "closing": "If you have questions about who Jesus is, what He has done, or what it means to follow Him, we would love to talk with you.",
+    "links": [
+      [
+        "Learn more",
+        "https://twincitiesgracefellowship.com/good-news"
+      ],
+      [
+        "Gospel quiz",
+        "https://twincitiesgracefellowship.com/gospel-quiz"
+      ],
+      [
+        "Read the gospel booklet",
+        "https://storage1.snappages.site/7FMT35/assets/files/TCGF-Gospel-Booklet-READING.pdf"
+      ],
+      [
+        "Print the booklet",
+        "https://storage1.snappages.site/7FMT35/assets/files/TCGF-Gospel-Booklet-PRINT.pdf"
+      ]
+    ]
+  }
 }

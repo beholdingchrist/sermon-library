@@ -39,6 +39,7 @@
         p.hidden = !on;
         if (!on) return;
         if (slug === 'read' && page) goTo(page);
+        if (slug === 'bible') showBible(page, term);
         var v = p.querySelector('.viewer[data-src]');
         if (!v) return;
         if (!canInline) {
@@ -61,7 +62,7 @@
       reportHeight();
     };
     window.addEventListener('hashchange', show);
-    show();
+    setTimeout(show, 0);
   }
 
 
@@ -137,6 +138,78 @@
     document.addEventListener('click', function (e) { if (!box.contains(e.target)) box.classList.remove('open'); });
   }
 
+  /* ------------------------------------------------------------ Bible tab */
+  var bible = document.getElementById('panel-bible'), cameFrom = null;
+  function chaptersOf(book) { if (!kjv[book]) kjv[book] = fetch(root + 'assets/kjv/' + book + '.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); }); return kjv[book]; }
+  // address: #bible/<book>.<chapter>/<verse>-<verse>
+  function showBible(where, range) {
+    if (!where && bible.getAttribute('data-shown')) return;
+    var parts = String(where || '').split('.'), bookSel = bible.querySelector('.bible-book'), chSel = bible.querySelector('.bible-chapter');
+    var book = parts[0] || bible.getAttribute('data-book'), c = +(parts[1] || (parts[0] ? 1 : bible.getAttribute('data-chapter')));
+    bookSel.value = book;
+    if (!bookSel.value) { book = 'john'; bookSel.value = book; c = 1; }
+    var opt = bookSel.options[bookSel.selectedIndex], total = +opt.getAttribute('data-chapters');
+    c = Math.max(1, Math.min(total, c || 1));
+    chSel.innerHTML = '';
+    for (var i = 1; i <= total; i++) { var o = document.createElement('option'); o.value = o.textContent = i; chSel.appendChild(o); }
+    chSel.value = c;
+    var lo = +String(range || '').split('-')[0] || 0, hi = +String(range || '').split('-')[1] || lo;
+    var key = book + '.' + c + '.' + lo + '.' + hi, box = bible.querySelector('.bible-text'), title = bible.querySelector('h2');
+    if (bible.getAttribute('data-shown') === key) return;
+    bible.setAttribute('data-shown', key);
+    title.textContent = opt.textContent + ' ' + c;
+    chaptersOf(book).then(function (chapters) {
+      if (bible.getAttribute('data-shown') !== key) return;
+      box.innerHTML = '';
+      var first = null;
+      chapters[c - 1].forEach(function (text, i) {
+        var p = document.createElement('p'), sup = document.createElement('sup');
+        sup.textContent = i + 1; p.appendChild(sup); p.appendChild(document.createTextNode(' ' + text));
+        if (lo && i + 1 >= lo && i + 1 <= hi) { p.className = 'hit'; first = first || p; }
+        box.appendChild(p);
+      });
+      // a second way back, beside the highlighted verses, so it is in view after the jump
+      if (first && cameFrom) {
+        var here = document.createElement('button');
+        here.type = 'button'; here.className = 'btn ghost back-here'; here.textContent = '\u2190 Back to the lesson';
+        here.addEventListener('click', function () { bible.querySelector('.bible-back').click(); });
+        box.insertBefore(here, first);
+      }
+      if (first) setTimeout(function () { first.scrollIntoView({ block: 'center' }); }, 60);
+      reportHeight();
+    }).catch(function () { delete kjv[book]; bible.removeAttribute('data-shown'); box.textContent = 'The Bible text could not be loaded.'; });
+  }
+  if (bible) {
+    var bookSel = bible.querySelector('.bible-book'), chSel = bible.querySelector('.bible-chapter'), back = bible.querySelector('.bible-back');
+    var go = function (book, c) { location.hash = '#bible/' + book + '.' + c; };
+    bookSel.addEventListener('change', function () { go(bookSel.value, 1); });
+    chSel.addEventListener('change', function () { go(bookSel.value, chSel.value); });
+    bible.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = bookSel.selectedIndex, c = +chSel.value + +b.getAttribute('data-step'), total = +bookSel.options[i].getAttribute('data-chapters');
+        if (c < 1) { if (!i) return; i--; c = +bookSel.options[i].getAttribute('data-chapters'); }
+        if (c > total) { if (i === bookSel.options.length - 1) return; i++; c = 1; }
+        go(bookSel.options[i].value, c);
+      });
+    });
+    back.addEventListener('click', function () {
+      if (!cameFrom) return;
+      var f = cameFrom; cameFrom = null; back.hidden = true;
+      location.hash = f.hash;
+      setTimeout(function () { f.link.scrollIntoView({ block: 'center' }); }, 120);
+    });
+    // the Read tab and the Bible tab stay in step: a chapter opened from the lesson remembers the way back
+    var openInBible = function (link, book, c, v, e) {
+      var panel = link.closest('.panel');
+      cameFrom = { link: link, hash: '#' + (panel ? panel.getAttribute('data-panel') : 'read') };
+      back.hidden = false;
+      closePop();
+      location.hash = '#bible/' + book + '.' + c + (v ? '/' + v + (e > v ? '-' + e : '') : '');
+      setTimeout(function () { document.querySelector('.tabs').scrollIntoView({ block: 'start' }); }, 30);
+    };
+  }
+  if (location.hash === '#watch') { var w = document.querySelector('.player-slot'); if (w) setTimeout(function () { w.scrollIntoView({ block: 'center' }); }, 200); }
+
   /* ------------------------------------------------------------ Scripture pop-ups (King James Version) */
   var pop = null, kjv = {};
   function closePop() { if (pop) { pop.remove(); pop = null; } }
@@ -156,8 +229,7 @@
     var name = a.textContent, title = box.querySelector('strong'), body = box.querySelector('.vp-body'), foot = box.querySelector('.vp-foot');
     box.querySelector('.vp-close').addEventListener('click', closePop);
     title.textContent = name; place();
-    if (!kjv[book]) kjv[book] = fetch(root + 'assets/kjv/' + book + '.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
-    kjv[book].then(function (chapters) {
+    chaptersOf(book).then(function (chapters) {
       var verses = chapters[c - 1], whole = !v;
       var render = function (all) {
         body.innerHTML = '';
@@ -173,7 +245,11 @@
       var bookName = a.closest('.chapter') ? name.replace(/ \d+$/, '') : name.replace(/,?\s+(chapter\s+)?(\d+|[a-z-]+)(\s*:.*|,?\s+(and\s+)?(in\s+)?verses?\b.*)?$/i, '');
       title.textContent = bookName + ' ' + c + (v ? ':' + v + (e > v ? '\u2013' + e : '') : '') + ' (KJV)';
       render(whole);
-      if (!whole) {
+      if (bible) {
+        var full = document.createElement('button'); full.type = 'button'; full.textContent = 'Read the whole chapter';
+        full.addEventListener('click', function () { openInBible(a, book, c, v, e); });
+        foot.appendChild(full);
+      } else if (!whole) {
         var more = document.createElement('button'); more.type = 'button'; more.textContent = 'Read the whole chapter';
         more.addEventListener('click', function () { render(true); more.remove(); var h = body.querySelector('.hit'); if (h) body.scrollTop = h.offsetTop - body.offsetTop; });
         foot.appendChild(more);
@@ -552,4 +628,29 @@
   });
   var initial = new URLSearchParams(location.search).get('q');
   if (initial) { qBox.value = initial; render(initial); }
+})();
+
+/* The good news pop-up. The library sits in a tall frame on the church page, so the box opens
+   beside the link that was pressed, not in the middle of the whole page. */
+(function () {
+  var box = document.getElementById('gospel');
+  if (!box) return;
+  var card = box.querySelector('.gospel-card'), opener = null;
+  function close() { box.hidden = true; document.body.style.minHeight = ''; if (opener) opener.focus(); window.dispatchEvent(new Event('resize')); }
+  document.querySelectorAll('[data-gospel]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault(); opener = a; box.hidden = false;
+      var top = Math.max(12, a.getBoundingClientRect().top + window.pageYOffset - 60);
+      card.style.marginTop = top + 'px';
+      // short pages grow to hold the whole box, so the frame grows with them
+      var need = top + card.offsetHeight + 24;
+      if (need > document.documentElement.scrollHeight) document.body.style.minHeight = need + 'px';
+      box.style.height = Math.max(need, document.documentElement.scrollHeight) + 'px';
+      card.focus({ preventScroll: true });
+      window.dispatchEvent(new Event('resize'));
+    });
+  });
+  box.querySelector('.gospel-close').addEventListener('click', close);
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) close(); });
 })();

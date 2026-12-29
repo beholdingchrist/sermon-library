@@ -1,0 +1,89 @@
+{
+  "_help": "topics: a lesson appears under a topic when its documents use these words often enough.",
+  "topics": [
+    {
+      "title": "Grace",
+      "blurb": "What God freely gives, and how it teaches us to live.",
+      "terms": [
+        "grace",
+        "gracious"
+      ]
+    },
+    {
+      "title": "Union in Christ",
+      "blurb": "Our identity and standing in Christ.",
+      "terms": [
+        "in christ",
+        "in him",
+        "identity",
+        "union"
+      ]
+    },
+    {
+      "title": "Salvation and Justification",
+      "blurb": "Redemption, forgiveness and being declared righteous.",
+      "terms": [
+        "justified",
+        "justification",
+        "salvation",
+        "redemption",
+        "propitiation"
+      ]
+    },
+    {
+      "title": "The Church, the Body of Christ",
+      "blurb": "What the church is and how it grows.",
+      "terms": [
+        "body of christ",
+        "local church",
+        "the church",
+        "edification",
+        "edifying"
+      ]
+    },
+    {
+      "title": "The Mystery and Right Division",
+      "blurb": "The revelation given to Paul and rightly dividing the word of truth.",
+      "terms": [
+        "mystery",
+        "dispensation",
+        "rightly dividing",
+        "right division"
+      ]
+    },
+    {
+      "title": "Prophecy and the Kingdom",
+      "blurb": "Israel, the prophets and the kingdom to come.",
+      "terms": [
+        "prophecy",
+        "prophets",
+        "kingdom",
+        "israel",
+        "covenant"
+      ]
+    },
+    {
+      "title": "The Person of Christ",
+      "blurb": "Who Christ is: His deity, incarnation and priesthood.",
+      "terms": [
+        "incarnation",
+        "son of god",
+        "deity",
+        "priest",
+        "bethlehem"
+      ]
+    },
+    {
+      "title": "Family and Home",
+      "blurb": "Marriage, parenting and the home.",
+      "terms": [
+        "husband",
+        "wife",
+        "children",
+        "marriage",
+        "parents",
+        "family"
+      ]
+    }
+  ]
+}
