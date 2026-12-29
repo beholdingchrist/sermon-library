@@ -14,7 +14,8 @@ Expected Drive layout (under the "source" folder in config.json):
     Hebrews/                     <- a series (any folder that contains the type folders below)
       Polished Transcripts/      -> "Polished Transcript" tab
       Study Guides/              -> "Study Guide" tab
-      PowerPoint PDFs/           -> "Slides" tab
+      PowerPoint PDFs/ or Slides/ -> "Slides" tab (PDFs only)
+      Sermon Notes/              -> "Sermon Notes" tab
       Booklets/, Readable PDFs/  -> ignored
     Letters to the Nations/
       ...
@@ -40,8 +41,11 @@ DEFAULT_IMPORT = {
         "Polished Transcripts": "Polished Transcript",
         "Study Guides": "Study Guide",
         "PowerPoint PDFs": "Slides",
+        "Slides": "Slides",
+        "Sermon Notes": "Sermon Notes",
     },
-    "exclude_series": [],
+    # Ceremonies pages (funerals, dedications) name people, so they never go on the public site.
+    "exclude_series": ["Ceremonies"],
 }
 SKIP_NAME = re.compile(r"(^\s*old\b)|do not use|\(before corrections\)|\(first version\)", re.I)
 NOT_PDF_HINT = {".gdoc": "Google Doc", ".gslides": "Google Slides", ".gsheet": "Google Sheet",
@@ -129,6 +133,8 @@ def main():
                 ov = overrides.get(key(f.name), {})
                 if ov.get("ignore"):
                     continue
+                if f.suffix.lower() in (".pptx", ".ppt") and f.with_suffix(".pdf").exists():
+                    continue                          # the PDF copy beside it is used
                 if f.suffix.lower() != ".pdf":
                     what = NOT_PDF_HINT.get(f.suffix.lower(), f.suffix or "file")
                     review.append(f"{sdir.name} / {tdir.name} / {f.name}: this is a {what}, not a PDF. "

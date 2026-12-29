@@ -457,7 +457,7 @@ def build_sermon_page(cfg, s, i, file_urls):
         tabs.append('<a href="#read" role="tab" data-tab="read">Read</a>')
         # times are only useful when there is a player to jump
         times = m.get("times") if features.player(cfg, s, m) else None
-        panels.append(features.reading_panel(m["blocks"], "../../../", times))
+        panels.append(features.reading_panel(m["blocks"], "../../../", times, m.get("words"), m.get("audio")))
     for d in m["docs"]:
         url = file_urls[id(d)]
         dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"

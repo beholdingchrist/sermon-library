@@ -56,10 +56,13 @@ imported automatically:
   <your Drive folder>/Hebrews/Polished Transcripts   -> Polished Transcript tab
   <your Drive folder>/Hebrews/Study Guides           -> Study Guide tab
   <your Drive folder>/Hebrews/PowerPoint PDFs        -> Slides tab
+  <your Drive folder>/Hebrews/Slides                 -> Slides tab (needs a PDF copy; .pptx alone is skipped)
+  <your Drive folder>/Hebrews/Sermon Notes           -> Sermon Notes tab
   Booklets, Readable PDFs, Raw Transcripts, Recap Emails, Subsplash Links, and any
   file starting with "OLD" or containing "do not use" are skipped.
 Any folder that contains those type folders counts as a series, so a new series
-is picked up automatically. To skip one, add "exclude_series": ["Name"] under "import".
+is picked up automatically. To skip one, add "exclude_series": ["Ceremonies", "Name"]
+under "import" (Ceremonies is always skipped unless you leave it out of that list).
 
 ONE-TIME SETUP
 1. Install "Google Drive for desktop" (google.com/drive/download) and sign in to the
