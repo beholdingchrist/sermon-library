@@ -124,7 +124,8 @@
       if (q.length < 2) { status.textContent = ''; return; }
       var total = 0;
       art.querySelectorAll('h2[id], p[id], blockquote[id]').forEach(function (el) {
-        var text = el.textContent.replace(/\uD83D\uDD17/g, ''), at = text.toLowerCase().replace(/\u2019/g, "'").indexOf(q);
+        var copy = el.cloneNode(true); copy.querySelectorAll('.at, .plink').forEach(function (x) { x.remove(); });
+        var text = copy.textContent.replace(/\uD83D\uDD17/g, ''), at = text.toLowerCase().replace(/\u2019/g, "'").indexOf(q);
         if (at < 0) return;
         total++;
         if (total > 60) return;
@@ -292,6 +293,21 @@
       player.style.left = Math.round(document.documentElement.clientWidth - w - 14 - (box.left + window.pageXOffset)) + 'px';
     };
     shut.addEventListener('click', function () { dismissed = true; setMini(false); });
+    // click a time in the transcript: the player starts again at that second and stays in view
+    var frame = player.querySelector('iframe'), home = frame.getAttribute('src').split('?')[0];
+    document.addEventListener('click', function (e) {
+      var at = e.target.closest && e.target.closest('button.at');
+      if (!at) return;
+      frame.removeAttribute('loading');
+      frame.src = home + '?t=' + at.getAttribute('data-t') + '&autoplay=1';
+      document.querySelectorAll('.at-now').forEach(function (p) { p.classList.remove('at-now'); });
+      at.parentNode.classList.add('at-now');
+      if (dismissed) {
+        dismissed = false;
+        setMini(inFrame ? !!seen && slot.getBoundingClientRect().bottom + window.pageYOffset < seen.top + 60
+                        : slot.getBoundingClientRect().bottom < 0);
+      }
+    });
     if (!inFrame) {
       new IntersectionObserver(function (es) {
         setMini(!es[0].isIntersecting && es[0].boundingClientRect.top < 0);

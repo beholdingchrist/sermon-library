@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import features
+import timings
 
 try:
     from pypdf import PdfReader
@@ -454,7 +455,9 @@ def build_sermon_page(cfg, s, i, file_urls):
     tabs, panels = [], []
     if m.get("blocks"):
         tabs.append('<a href="#read" role="tab" data-tab="read">Read</a>')
-        panels.append(features.reading_panel(m["blocks"], "../../../"))
+        # times are only useful when there is a player to jump
+        times = m.get("times") if features.player(cfg, s, m) else None
+        panels.append(features.reading_panel(m["blocks"], "../../../", times))
     for d in m["docs"]:
         url = file_urls[id(d)]
         dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"
@@ -616,6 +619,7 @@ def main():
     (OUT / "series").mkdir(exist_ok=True)
     (OUT / "series" / "index.html").write_text(build_all_series_page(cfg, series_list), encoding="utf-8")
     features.mark_passages(series_list, texts)
+    timings.apply(cfg, series_list)
     for s in series_list:
         sdir = OUT / "s" / s["slug"]
         sdir.mkdir(parents=True, exist_ok=True)

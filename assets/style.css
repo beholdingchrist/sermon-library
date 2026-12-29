@@ -472,3 +472,10 @@ h2, h3, .row-title, .tile strong, .thumb.ph span, .result .r-title { font-family
 .player iframe { display: block; }
 .player.mini { width: min(340px, calc(100vw - 32px)); }
 @media (max-width: 800px) { .player.mini { width: 220px; } }
+
+/* ---------- click-to-play transcript ---------- */
+.at { font: 700 .6rem/1.6 Lato, sans-serif; letter-spacing: .4px; color: var(--teal); background: var(--mist); border: 1px solid var(--seafoam); border-radius: 999px; padding: 0 9px; margin-right: 6px; cursor: pointer; vertical-align: .15em; white-space: nowrap; user-select: none; }
+.at:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.at-now { background: rgba(128, 192, 201, .25); border-radius: 6px; }
+.at-tip { font-family: Lato, sans-serif; font-size: .75rem; color: var(--slate); margin-top: 0; }
+.panel.dark .at { background: #13283b; color: #e6eef2; }

@@ -110,7 +110,22 @@ def read_blocks(path, digest):
     return b
 
 
-def reading_panel(blocks, root):
+def _stamp(sec):
+    h, rest = divmod(int(sec), 3600)
+    m, s = divmod(rest, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def reading_panel(blocks, root, times=None):
+    """times: {block number: seconds into the recording}, only when the lesson has a player."""
+    times = times or {}
+
+    def play(n):
+        if n not in times:
+            return ""
+        return (f'<button type="button" class="at" data-t="{times[n]}" '
+                f'aria-label="Play from {_stamp(times[n])}">&#9654; {_stamp(times[n])}</button> ')
+
     parts, toc, n = [], [], 0
     for kind, text in blocks:
         n += 1
@@ -118,19 +133,20 @@ def reading_panel(blocks, root):
             toc.append(f'<li><a href="#read/b{n}">{esc(text)}</a></li>')
             parts.append(f'<h2 id="b{n}">{esc(text)}</h2>')
         elif kind == "q":
-            parts.append(f'<blockquote id="b{n}">{link_refs(text, root)}</blockquote>')
+            parts.append(f'<blockquote id="b{n}">{play(n)}{link_refs(text, root)}</blockquote>')
         else:
-            parts.append(f'<p id="b{n}">{link_refs(text, root)}</p>')
+            parts.append(f'<p id="b{n}">{play(n)}{link_refs(text, root)}</p>')
     outline = (f'<nav class="outline" aria-label="In this lesson"><details open><summary>In this lesson</summary>'
                f'<ol>{"".join(toc)}</ol></details></nav>') if len(toc) > 1 else ""
     find = ('<div class="find" role="search" data-read="1"><label for="find-read">Find in this lesson</label>'
             '<input id="find-read" type="search" autocomplete="off" placeholder="Type a word or phrase">'
             '<div class="find-drop"><div class="find-status" aria-live="polite"></div><ul class="find-list"></ul></div></div>')
+    tip = ('<p class="at-tip">Click a time to hear that part of the lesson.</p>') if times else ""
     return (f'<section class="panel" id="panel-read" data-panel="read" hidden>\n'
             f'<div class="toolbar"><button type="button" class="btn ghost" data-size="-1" aria-label="Smaller text">A&minus;</button>'
             f'<button type="button" class="btn ghost" data-size="1" aria-label="Larger text">A+</button>'
             f'<button type="button" class="btn ghost" data-dark aria-pressed="false">Dark mode</button>{find}</div>\n'
-            f'<div class="reader-wrap{"" if outline else " solo"}">{outline}<article class="reader">{"".join(parts)}</article></div>\n</section>')
+            f'<div class="reader-wrap{"" if outline else " solo"}">{outline}<article class="reader">{tip}{"".join(parts)}</article></div>\n</section>')
 
 
 # --------------------------------------------------------------------------- media
