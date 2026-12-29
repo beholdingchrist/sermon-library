@@ -73,6 +73,17 @@ def parse_file(name):
     return lesson, (d.group(1) if d else ""), (t.group(1).strip() if t else "")
 
 
+def _load_title_fixes():
+    p = ROOT / "title-overrides.json"
+    try:
+        return {k: v for k, v in json.loads(p.read_text(encoding="utf-8-sig")).items() if not k.startswith("_")}
+    except Exception:
+        return {}
+
+
+TITLE_FIXES = _load_title_fixes()
+
+
 def main():
     plan_only = "--plan" in sys.argv
     cfg_path = ROOT / "config.json"
@@ -208,6 +219,9 @@ def main():
             data["slug"] = data.get("slug") or f"lesson-{lesson}"
             data["order"] = lesson
             data["title"] = f"Lesson {lesson}: {m['title']}" if m["title"] else data.get("title", f"Lesson {lesson}")
+            fixed = TITLE_FIXES.get(f"{series}|{lesson}")
+            if fixed:
+                data["title"] = f"Lesson {lesson}: {fixed}"
             if m["date"]:
                 data["date"] = m["date"]
             sj.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")

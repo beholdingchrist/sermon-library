@@ -38,6 +38,7 @@
         var on = p.getAttribute('data-panel') === slug;
         p.hidden = !on;
         if (!on) return;
+        if (slug === 'read' && page) goTo(page);
         var v = p.querySelector('.viewer[data-src]');
         if (!v) return;
         if (!canInline) {
@@ -64,10 +65,150 @@
   }
 
 
+  /* ------------------------------------------------------------ reading view */
+  function goTo(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    setTimeout(function () {
+      el.scrollIntoView({ block: 'start' });
+      el.classList.add('flash');
+      setTimeout(function () { el.classList.remove('flash'); }, 2500);
+    }, 60);
+  }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function share(url, title, btn) {
+    var done = function (msg) { var old = btn.textContent; btn.textContent = msg; setTimeout(function () { btn.textContent = old; }, 1800); };
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
+    var fallback = function () { window.prompt('Copy this link:', url); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done('Link copied'); }, fallback); else fallback();
+  }
+  document.querySelectorAll('button.share').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var hash = /^#[a-z-]+$/.test(location.hash) ? location.hash : '';
+      share(b.getAttribute('data-url') + hash, b.getAttribute('data-title'), b);
+    });
+  });
+  var readPanel = document.getElementById('panel-read');
+  if (readPanel) {
+    var art = readPanel.querySelector('.reader'), size = parseInt(store('tcgf-size') || '0', 10) || 0;
+    var applySize = function () { art.style.fontSize = (1.12 + size * 0.1) + 'rem'; reportHeight(); };
+    readPanel.querySelectorAll('[data-size]').forEach(function (b) {
+      b.addEventListener('click', function () { size = Math.max(-2, Math.min(6, size + +b.getAttribute('data-size'))); store('tcgf-size', size); applySize(); });
+    });
+    applySize();
+    var dark = readPanel.querySelector('[data-dark]');
+    var setDark = function (on) { readPanel.classList.toggle('dark', on); dark.setAttribute('aria-pressed', on ? 'true' : 'false'); dark.textContent = on ? 'Light mode' : 'Dark mode'; };
+    setDark(store('tcgf-dark') === '1');
+    dark.addEventListener('click', function () { var on = !readPanel.classList.contains('dark'); setDark(on); store('tcgf-dark', on ? '1' : '0'); });
+    var url = readPanel.ownerDocument.querySelector('button.share');
+    art.querySelectorAll('h2[id], p[id], blockquote[id]').forEach(function (el) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'plink'; b.title = 'Share this passage'; b.setAttribute('aria-label', 'Share this passage'); b.textContent = '\uD83D\uDD17';
+      b.addEventListener('click', function () { share(url.getAttribute('data-url') + '#read/' + el.id, url.getAttribute('data-title'), b); });
+      el.appendChild(b);
+    });
+    var outline = readPanel.querySelector('.outline details');
+    if (outline && window.matchMedia('(max-width: 960px)').matches) outline.open = false;
+
+    var box = readPanel.querySelector('.find'), input = box.querySelector('input'), status = box.querySelector('.find-status'), list = box.querySelector('.find-list'), timer;
+    var run = function () {
+      var q = input.value.trim().toLowerCase().replace(/^"|"$/g, '').replace(/\u2019/g, "'");
+      list.innerHTML = ''; box.classList.toggle('open', q.length >= 2);
+      if (q.length < 2) { status.textContent = ''; return; }
+      var total = 0;
+      art.querySelectorAll('h2[id], p[id], blockquote[id]').forEach(function (el) {
+        var text = el.textContent.replace(/\uD83D\uDD17/g, ''), at = text.toLowerCase().replace(/\u2019/g, "'").indexOf(q);
+        if (at < 0) return;
+        total++;
+        if (total > 60) return;
+        var li = document.createElement('li'), btn = document.createElement('button'), mark = document.createElement('mark');
+        btn.type = 'button';
+        btn.appendChild(document.createTextNode((at > 70 ? '\u2026' : '') + text.slice(Math.max(0, at - 70), at)));
+        mark.textContent = text.slice(at, at + q.length); btn.appendChild(mark);
+        btn.appendChild(document.createTextNode(text.slice(at + q.length, at + q.length + 110) + '\u2026'));
+        btn.addEventListener('click', function () { box.classList.remove('open'); goTo(el.id); });
+        li.appendChild(btn); list.appendChild(li);
+      });
+      status.textContent = total ? total + ' passage' + (total === 1 ? '' : 's') : 'No matches.';
+    };
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
+    input.addEventListener('focus', function () { if (status.textContent) box.classList.add('open'); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.classList.remove('open'); });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) box.classList.remove('open'); });
+  }
+
+  /* ------------------------------------------------------------ Scripture pop-ups (King James Version) */
+  var pop = null, kjv = {};
+  function closePop() { if (pop) { pop.remove(); pop = null; } }
+  function openPop(a) {
+    closePop();
+    var book = a.getAttribute('data-b'), c = +a.getAttribute('data-c'), v = +a.getAttribute('data-v'), e = +a.getAttribute('data-e') || v;
+    var box = document.createElement('div');
+    box.className = 'verse-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Scripture'); box.tabIndex = -1;
+    box.innerHTML = '<div class="vp-head"><strong></strong><button type="button" class="vp-close" aria-label="Close">&times;</button></div><div class="vp-body">Loading&hellip;</div><div class="vp-foot"></div>';
+    document.body.appendChild(box); pop = box;
+    var place = function () {
+      var r = a.getBoundingClientRect(), w = box.offsetWidth, vw = document.documentElement.clientWidth;
+      box.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + vw - w - 8)) + 'px';
+      box.style.top = (r.bottom + window.scrollY + 8) + 'px';
+      reportHeight();
+    };
+    var name = a.textContent, title = box.querySelector('strong'), body = box.querySelector('.vp-body'), foot = box.querySelector('.vp-foot');
+    box.querySelector('.vp-close').addEventListener('click', closePop);
+    title.textContent = name; place();
+    if (!kjv[book]) kjv[book] = fetch(root + 'assets/kjv/' + book + '.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
+    kjv[book].then(function (chapters) {
+      var verses = chapters[c - 1], whole = !v;
+      var render = function (all) {
+        body.innerHTML = '';
+        verses.forEach(function (text, i) {
+          var n = i + 1;
+          if (!all && (n < v || n > e)) return;
+          var p = document.createElement('p'), sup = document.createElement('sup');
+          sup.textContent = n; p.appendChild(sup); p.appendChild(document.createTextNode(' ' + text));
+          if (all && v && n >= v && n <= e) p.className = 'hit';
+          body.appendChild(p);
+        });
+      };
+      var bookName = a.closest('.chapter') ? name.replace(/ \d+$/, '') : name.replace(/,?\s+(chapter\s+)?(\d+|[a-z-]+)(\s*:.*|,?\s+(and\s+)?(in\s+)?verses?\b.*)?$/i, '');
+      title.textContent = bookName + ' ' + c + (v ? ':' + v + (e > v ? '\u2013' + e : '') : '') + ' (KJV)';
+      render(whole);
+      if (!whole) {
+        var more = document.createElement('button'); more.type = 'button'; more.textContent = 'Read the whole chapter';
+        more.addEventListener('click', function () { render(true); more.remove(); var h = body.querySelector('.hit'); if (h) body.scrollTop = h.offsetTop - body.offsetTop; });
+        foot.appendChild(more);
+      }
+      if (!a.closest('.chapter')) {
+        var all = document.createElement('a'); all.href = a.href; all.textContent = 'Lessons on this chapter'; foot.appendChild(all);
+      }
+      place(); box.focus({ preventScroll: true });
+    }).catch(function () { delete kjv[book]; body.textContent = 'The verse could not be loaded.'; });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.ref');
+    if (a) { e.preventDefault(); openPop(a); return; }
+    if (pop && !pop.contains(e.target)) closePop();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+
+  /* ------------------------------------------------------------ video/audio stays with you while you read */
+  var slot = document.querySelector('.player-slot');
+  if (slot && !inFrame && 'IntersectionObserver' in window) {
+    var player = slot.querySelector('.player'), shut = player.querySelector('.player-close'), used = false, dismissed = false;
+    window.addEventListener('blur', function () { if (document.activeElement === player.querySelector('iframe')) used = true; });
+    new IntersectionObserver(function (es) {
+      var away = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
+      var mini = away && used && !dismissed;
+      player.classList.toggle('mini', mini); shut.hidden = !mini;
+    }).observe(slot);
+    shut.addEventListener('click', function () { dismissed = true; player.classList.remove('mini'); shut.hidden = true; });
+  }
+
   /* ------------------------------------------------------------ find inside a document */
   document.querySelectorAll('.find[data-text]').forEach(function (box) {
     var input = box.querySelector('input'), status = box.querySelector('.find-status'), list = box.querySelector('.find-list');
     var slug = box.getAttribute('data-slug'), url = box.getAttribute('data-text'), pages = null, loadingP = null, timer = null;
+    function setOpen(on) { box.classList.toggle('open', on); }
     function getPages() {
       if (pages) return Promise.resolve(pages);
       if (!loadingP) loadingP = fetch(url).then(function (r) { return r.ok ? r.text() : ''; })
@@ -79,6 +220,7 @@
     function run() {
       var q = input.value.trim().replace(/^"|"$/g, '');
       list.innerHTML = '';
+      setOpen(q.length >= 2);
       if (q.length < 2) { status.textContent = ''; return; }
       status.textContent = 'Searching\u2026';
       getPages().then(function (pg) {
@@ -109,10 +251,18 @@
     }
     input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = list.querySelector('button'); if (b) b.click(); } });
+    // The match list closes when you pick a match or leave the box, and comes back when you return to it.
+    input.addEventListener('focus', function () { if (status.textContent) setOpen(true); });
+    input.addEventListener('click', function () { if (status.textContent) setOpen(true); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
+    window.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement && document.activeElement.tagName === 'IFRAME') setOpen(false); }, 0); });
     list.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-page]');
       if (!b) return;
       location.hash = '#' + slug + '/' + b.getAttribute('data-page') + '/' + encodeURIComponent(input.value.trim());
+      var v = box.closest('.panel').querySelector('.viewer');
+      if (v && !v.hidden) setOpen(false);
     });
   });
 

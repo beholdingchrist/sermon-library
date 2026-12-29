@@ -19,6 +19,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
+import features
+
 try:
     from pypdf import PdfReader
 except ImportError:
@@ -241,7 +243,10 @@ def scan(cfg):
 
 def apply_series_config(series_list):
     """Adds category, Subsplash link and cover image from series-config.json and the covers folder."""
+    global CAT_ORDER
     sc = load_json(ROOT / "series-config.json")
+    if isinstance(sc.get("_category_order"), list):
+        CAT_ORDER = sc["_category_order"]
     exts = (".jpg", ".jpeg", ".png", ".webp")
     for s in series_list:
         c = sc.get(s["title"], {}) if isinstance(sc.get(s["title"]), dict) else {}
@@ -265,15 +270,23 @@ def apply_series_config(series_list):
 
 
 # --------------------------------------------------------------------------- html
-def page(cfg, title, body, root, desc="", banner="", topbar=True):
+def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
     bar = ""
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
+    <div class="toplinks"><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a></div>
     <form class="mini-search" action="{root}index.html" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
     </form>
   </div>"""
+    # The navigation path gets its own full-width strip, apart from the title block below it.
+    head = bar
+    if crumbs:
+        head = f"""{bar}
+  </div>
+  <nav class="crumbs" aria-label="You are here"><div class="wrap">{crumbs}</div></nav>
+  <div class="wrap">"""
     meta_desc = f'<meta name="description" content="{esc(desc)}">' if desc else ""
     return f"""<!doctype html>
 <html lang="en" data-root="{root}">
@@ -290,7 +303,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True):
 <body>
 <header class="banner">
   <div class="wrap">
-  {bar}
+  {head}
   {banner}
   </div>
 </header>
@@ -371,6 +384,8 @@ def build_index_page(cfg, series_list):
 </div>"""
     body = f"""<section id="results" hidden></section>
 <section id="browse">
+  {features.home_sections(cfg, series_list, pretty_date)}
+  <h2>All series</h2>
   <div class="filters" role="group" aria-label="Filter series">{cat_chips}<span class="sep" aria-hidden="true"></span>{has_chips}</div>
   <p id="no-match" class="empty" hidden>No series match those filters.</p>
 {chr(10).join(sections)}
@@ -383,6 +398,8 @@ def build_series_page(cfg, s):
     for k, m in enumerate(s["sermons"], 1):
         chips = "".join(
             f'<a class="chip" href="{m["slug"]}/#{d["slug"]}">{esc(d["label"])}</a>' for d in m["docs"])
+        if m.get("blocks"):
+            chips = f'<a class="chip" href="{m["slug"]}/#read">Read</a>' + chips
         ml = meta_line(m)
         rows.append(f"""<li>
   <span class="num">{k:02d}</span>
@@ -394,8 +411,9 @@ def build_series_page(cfg, s):
     desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
     sub = (f'<a class="btn" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">Watch on Subsplash &#8599;</a>'
            if s.get("subsplash") else "")
-    banner = f"""<nav class="crumbs"><a href="../../index.html">Library</a> &rsaquo; <span>{esc(s['title'])}</span></nav>
-<div class="series-head">
+    crumbs = (f'<a href="../../index.html">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+              f'<span aria-current="page">{esc(s["title"])}</span>')
+    banner = f"""<div class="series-head">
   <div class="txt">
     <div class="eyebrow">{esc(s['category'])} &middot; {n} sermon{'s' if n != 1 else ''}</div>
     <h1>{esc(s['title'])}</h1>
@@ -407,12 +425,16 @@ def build_series_page(cfg, s):
     body = f"""<ul class="rows">
 {chr(10).join(rows)}
 </ul>"""
-    return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"], banner=banner)
+    return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"], banner=banner,
+                crumbs=crumbs)
 
 
 def build_sermon_page(cfg, s, i, file_urls):
     m = s["sermons"][i]
     tabs, panels = [], []
+    if m.get("blocks"):
+        tabs.append('<a href="#read" role="tab" data-tab="read">Read</a>')
+        panels.append(features.reading_panel(m["blocks"], "../../../"))
     for d in m["docs"]:
         url = file_urls[id(d)]
         dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"
@@ -422,17 +444,18 @@ def build_sermon_page(cfg, s, i, file_urls):
         if d["viewable"]:
             viewer = f'<div class="viewer" data-src="../../../{url}"></div>'
             open_btn = f'<a class="btn" href="../../../{url}" target="_blank" rel="noopener">Open full screen</a>'
-            find = (f'<aside class="find" data-text="../../../text/{d["di"]}.txt" data-slug="{d["slug"]}">'
+            find = (f'<div class="find" role="search" data-text="../../../text/{d["di"]}.txt" data-slug="{d["slug"]}">'
                     f'<label for="find-{d["slug"]}">Find in this document</label>'
                     f'<input id="find-{d["slug"]}" type="search" autocomplete="off" placeholder="Type a word or phrase">'
-                    f'<div class="find-status" aria-live="polite"></div><ul class="find-list"></ul></aside>')
-            layout = f'<div class="doc-layout">{find}{viewer}</div>'
+                    f'<div class="find-drop"><div class="find-status" aria-live="polite"></div>'
+                    f'<ul class="find-list"></ul></div></div>')
+            layout = viewer
         else:
             layout = ('<div class="viewer-note">This file type can\'t be previewed in the browser. '
                       'Use the download button.</div>')
-            open_btn = ""
+            open_btn = find = ""
         panels.append(f"""<section class="panel" id="panel-{d['slug']}" data-panel="{d['slug']}" hidden>
-  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a>{sub_btn}</div>
+  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a>{sub_btn}{find}</div>
   {layout}
   <p class="nopdf" hidden>Your device can't show PDFs inside the page. Use <strong>Open full screen</strong> or <strong>Download</strong> above.</p>
 </section>""")
@@ -445,17 +468,20 @@ def build_sermon_page(cfg, s, i, file_urls):
     if i < len(s["sermons"]) - 1:
         nx = s["sermons"][i + 1]
         next_link = f'<a class="pn next" href="../{nx["slug"]}/">{esc(nx["title"])} &rarr;</a>'
-    banner = f"""<nav class="crumbs"><a href="../../../index.html">Library</a> &rsaquo;
-<a href="../">{esc(s['title'])}</a> &rsaquo; <span>{esc(m['title'])}</span></nav>
-<div class="eyebrow">{esc(s['title'])}</div>
+    sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>'
+    crumbs = (f'<a href="../../../index.html">Library</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
+              f'<span aria-current="page">{esc(m["title"])}</span>')
+    banner = f"""<div class="eyebrow">{esc(s['title'])}</div>
 <h1>{esc(m['title'])}</h1>
 {'<div class="meta-banner">' + ml + '</div>' if ml else ''}"""
+    lesson_path = f"s/{s['slug']}/{m['slug']}/"
     body = f"""{desc}
-<div class="tabs" role="tablist">{''.join(tabs)}</div>
+{features.player(cfg, s, m)}
+<div class="tabs" role="tablist">{''.join(tabs)}{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
 <div class="prevnext">{prev_link}{next_link}</div>"""
     return page(cfg, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, "../../../",
-                desc=m["description"], banner=banner)
+                desc=m["description"], banner=banner, crumbs=crumbs)
 
 
 # --------------------------------------------------------------------------- build
@@ -489,6 +515,7 @@ def main():
     print("Scanning library...")
     series_list = scan(cfg)
     apply_series_config(series_list)
+    features.prepare(cfg, series_list)
     if not series_list:
         sys.exit("Nothing to build. Add PDFs under library/<Series>/<Sermon>/ and run again.")
 
@@ -529,6 +556,7 @@ def main():
             postings[term] += [idx, c]
         return idx
 
+    texts = {}
     for s in series_list:
         for m in s["sermons"]:
             sidx = len(sermons_js)
@@ -545,6 +573,9 @@ def main():
                     print(f"  indexing {s['title']} / {m['title']} / {d['label']}")
                     pages = extract_pages(d["path"])
                     full = " ".join(pages)
+                    texts[id(m)] = texts.get(id(m), "") + " " + full
+                    if d["type"] == "transcript" and d["slug"] == "transcript":
+                        m["blocks"] = features.read_blocks(d["path"], file_hash(d["path"]))
                     if pages and len(full) < 40 * max(1, len(pages)) // 4:
                         unreadable.append(f"{s['title']} / {m['title']} / {d['label']}")
                     add_doc(sidx, d["type"], d["label"], "", full)
@@ -569,6 +600,10 @@ def main():
             mdir = sdir / m["slug"]
             mdir.mkdir(exist_ok=True)
             (mdir / "index.html").write_text(build_sermon_page(cfg, s, i, file_urls), encoding="utf-8")
+
+    for sub_dir in ("scripture", "topics"):
+        shutil.rmtree(OUT / sub_dir, ignore_errors=True)
+    features.write_pages(cfg, series_list, texts, OUT, page, pretty_date)
 
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
 
