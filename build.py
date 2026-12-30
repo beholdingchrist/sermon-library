@@ -638,7 +638,7 @@ def main():
     (OUT / "series").mkdir(exist_ok=True)
     (OUT / "series" / "index.html").write_text(build_all_series_page(cfg, series_list), encoding="utf-8")
     features.mark_passages(series_list, texts)
-    timings.apply(cfg, series_list)
+    # click-to-play transcript times are switched off (2026-12-30); restore with: timings.apply(cfg, series_list)
     for s in series_list:
         sdir = OUT / "s" / s["slug"]
         sdir.mkdir(parents=True, exist_ok=True)
