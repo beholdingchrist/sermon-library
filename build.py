@@ -21,6 +21,7 @@ from urllib.parse import quote
 
 import features
 import classes
+import front
 import timings
 
 try:
@@ -250,7 +251,9 @@ def apply_series_config(series_list):
     if isinstance(sc.get("_category_order"), list):
         CAT_ORDER = sc["_category_order"]
     exts = (".jpg", ".jpeg", ".png", ".webp")
+    about = load_json(ROOT / "descriptions.json").get("series", {})
     for s in series_list:
+        s["about"] = about.get(s["title"], [])
         c = sc.get(s["title"], {}) if isinstance(sc.get(s["title"]), dict) else {}
         s["category"] = c.get("category") or "More series"
         s["subsplash"] = (c.get("subsplash") or "").strip()
@@ -272,13 +275,20 @@ def apply_series_config(series_list):
 
 
 # --------------------------------------------------------------------------- html
+def study_page(html):
+    """The old front page, moved one folder down to /study/: point its relative links back up."""
+    html = html.replace('data-root="./"', 'data-root="../"', 1)
+    html = html.replace('action="index.html"', 'action=""')
+    return re.sub(r'(href|src|action)="(?![a-z]+:|#|/|\.\./|")(?:\./)?', r'\1="../', html)
+
+
 def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
     bar = ""
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button></div>
-    <form class="mini-search" action="{root}index.html" method="get" role="search">
+    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Classes</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button></div>
+    <form class="mini-search" action="{root}study/" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
     </form>
   </div>"""
@@ -316,7 +326,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 {body}
 </main>
 {features.gospel_box(cfg)}
-<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
+{classes.privacy_link(root)}{classes.firebase_tags(root)}<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
 </body>
 </html>
 """
@@ -386,7 +396,7 @@ def series_grid(series_list, root):
 def build_all_series_page(cfg, series_list):
     banner = (f'<div class="eyebrow">{esc(cfg["church_name"])}</div><h1>All series</h1>'
               '<p class="sub">Study a book or subject in order.</p>')
-    crumbs = ('<a href="../index.html">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+    crumbs = ('<a href="../study/">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               '<span aria-current="page">All series</span>')
     return page(cfg, f"All series | {cfg['site_title']}", series_grid(series_list, "../"), "../",
                 banner=banner, crumbs=crumbs)
@@ -435,7 +445,7 @@ def build_series_page(cfg, s):
     desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
     sub = (f'<a class="btn" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">Watch on Subsplash &#8599;</a>'
            if s.get("subsplash") else "")
-    crumbs = (f'<a href="../../index.html">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+    crumbs = (f'<a href="../../study/">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               f'<span aria-current="page">{esc(s["title"])}</span>')
     banner = f"""<div class="series-head">
   <div class="txt">
@@ -446,10 +456,14 @@ def build_series_page(cfg, s):
   </div>
   {thumb_html(s, '../../')}
 </div>"""
-    body = f"""<ul class="rows">
+    about = ""
+    if s["about"]:
+        about = ('<section class="series-about"><h2>About this series</h2>'
+                 + "".join(f"<p>{esc(p)}</p>" for p in s["about"]) + "</section>\n")
+    body = f"""{about}<ul class="rows">
 {chr(10).join(rows)}
 </ul>"""
-    return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"], banner=banner,
+    return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"] or " ".join(s["about"][:1]), banner=banner,
                 crumbs=crumbs)
 
 
@@ -495,7 +509,7 @@ def build_sermon_page(cfg, s, i, file_urls):
         nx = s["sermons"][i + 1]
         next_link = f'<a class="pn next" href="../{nx["slug"]}/">{esc(nx["title"])} &rarr;</a>'
     sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>'
-    crumbs = (f'<a href="../../../index.html">Library</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
+    crumbs = (f'<a href="../../../study/">Library</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
               f'<span aria-current="page">{esc(m["title"])}</span>')
     head = f"""<div class="lesson-head"><div class="eyebrow">{esc(s['title'])}</div>
 <h1>{esc(m['title'])}</h1>
@@ -619,7 +633,8 @@ def main():
     (OUT / "search-index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
 
     # pages
-    (OUT / "index.html").write_text(build_index_page(cfg, series_list), encoding="utf-8")
+    (OUT / "study").mkdir(exist_ok=True)
+    (OUT / "study" / "index.html").write_text(study_page(build_index_page(cfg, series_list)), encoding="utf-8")
     (OUT / "series").mkdir(exist_ok=True)
     (OUT / "series" / "index.html").write_text(build_all_series_page(cfg, series_list), encoding="utf-8")
     features.mark_passages(series_list, texts)
@@ -637,6 +652,7 @@ def main():
         shutil.rmtree(OUT / sub_dir, ignore_errors=True)
     features.write_pages(cfg, series_list, texts, OUT, page, pretty_date)
     classes.write(cfg, series_list, OUT, file_urls, pretty_date, file_hash)
+    front.write(cfg, series_list, OUT, texts, pretty_date, file_hash)
 
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
 

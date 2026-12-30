@@ -10,7 +10,7 @@ import reader
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".cache"
-READER_VERSION = "3"
+READER_VERSION = "4"
 
 
 def esc(s):
@@ -323,7 +323,7 @@ def _banner(eyebrow, title, sub):
 
 def _crumbs(root, *trail):
     sep = ' <span class="sep" aria-hidden="true">&rsaquo;</span> '
-    parts = [f'<a href="{root}index.html">Library</a>']
+    parts = [f'<a href="{root}study/">Library</a>']
     for label, href in trail:
         parts.append(f'<a href="{href}">{esc(label)}</a>' if href else f'<span aria-current="page">{esc(label)}</span>')
     return sep.join(parts)

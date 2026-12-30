@@ -70,11 +70,32 @@ def _heading_text(raw, vocab):
     return re.sub(r"\s+([:,;])", r"\1", t)
 
 
+def _drop_running_lines(pages):
+    """Removes the running header and footer (name, lesson, page number) printed on each page."""
+    def key(line):
+        return re.sub(r"[\W\d_]+", "", line).lower()
+
+    def edges(pg):
+        full = [i for i, l in enumerate(pg) if l.strip()]
+        return sorted(set(full[:2] + full[-2:]))
+
+    seen = Counter()
+    for pg in pages:
+        seen.update({key(pg[i]) for i in edges(pg) if key(pg[i])})
+    need = max(2, len(pages) // 2)
+    for pg in pages:
+        for i in edges(pg):
+            k = key(pg[i])
+            if (k and seen[k] >= need and len(k) <= 45) or (k.startswith("beholdingchrist") and len(k) <= 30):
+                pg[i] = ""
+
+
 def blocks(reader):
     """reader: a pypdf PdfReader. Returns [["h"|"p"|"q", text], ...]."""
     pages = []
     for p in reader.pages:
         pages.append([_clean(l.rstrip()) for l in (p.extract_text(extraction_mode="layout") or "").split("\n")])
+    _drop_running_lines(pages)
     indents = Counter(len(l) - len(l.lstrip()) for pg in pages for l in pg if len(l.strip()) > 60)
     if not indents:
         return []

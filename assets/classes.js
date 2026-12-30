@@ -33,6 +33,7 @@
     }
   }
   paint();
+  doc.addEventListener('tcgf-progress', function () { if (key) { done = get(key, {}); paint(); } });
   if (!doc.body.classList.contains('lesson')) return;
 
   var lesson = main.getAttribute('data-lesson');
@@ -75,7 +76,7 @@
     return lib.then(function (l) { return l.getDocument({ url: url, isEvalSupported: false }).promise; });
   }
   function draw(page, canvas, width) {
-    var v = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: width / v.width * (window.devicePixelRatio || 1) });
+    var v = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: width / v.width * Math.min(window.devicePixelRatio || 1, 3) });
     canvas.width = vp.width; canvas.height = vp.height; canvas.style.width = width + 'px';
     return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
   }
@@ -93,7 +94,9 @@
       return d.getPage(st.n).then(function (p) {
         var v = p.getViewport({ scale: 1 }), w = $('.stage', el).clientWidth || el.clientWidth || 600;
         w = Math.min(w, Math.max(240, innerHeight - 250) * v.width / v.height);
-        return draw(p, $('canvas', el), w);
+        var holder = $('.sheet', el) || (function () { var h = doc.createElement('div'); h.className = 'sheet'; var c = $('canvas', el); c.parentNode.insertBefore(h, c); h.appendChild(c); return h; })();
+        $$('.mark', holder).forEach(function (x) { x.remove(); });
+        return draw(p, $('canvas', el), w).then(function () { if (st.q) return mark(p, holder, $('canvas', el), w, st.q); });
       });
     }).catch(function () { $('[data-count]', el).textContent = 'The slides could not be shown. Use Open.'; });
   }
@@ -105,11 +108,18 @@
     var el = $('[data-pane="' + shown + '"] [data-deck]');
     if (el && !/SELECT|INPUT/.test(e.target.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) turn(el, e.key === 'ArrowLeft' ? -1 : 1);
   });
+  /* study guide, notes and the like: the browser's own PDF viewer, as in the rest of the library */
+  var canInline = !!navigator.pdfViewerEnabled && !window.matchMedia('(pointer: coarse)').matches;
+  var sharp = Math.min(window.devicePixelRatio || 1, 3);
   function pages(el) {
     if (el.getAttribute('data-drawn')) return;
     el.setAttribute('data-drawn', '1');
-    pdf(el.getAttribute('data-pdf')).then(function (d) {
-      el.textContent = '';
+    var url = el.getAttribute('data-pdf');
+    if (canInline) {
+      var f = doc.createElement('iframe'); f.title = 'Document viewer'; f.src = url + '#view=FitH&navpanes=0'; el.appendChild(f);
+      return;
+    }
+    pdf(url).then(function (d) {
       var width = el.clientWidth || 600, chain = Promise.resolve();
       for (var i = 1; i <= d.numPages; i++) (function (i) {
         var c = doc.createElement('canvas'); el.appendChild(c);
@@ -117,15 +127,161 @@
       })(i);
     }).catch(function () { el.textContent = 'This document could not be shown. Use Open or Download.'; el.removeAttribute('data-drawn'); });
   }
+
+  /* find in a document */
+  function findRegex(q) {
+    var words = q.replace(/^"|"$/g, '').split(/\s+/).filter(Boolean).map(function (w) {
+      return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['\u2019]/g, "['\u2019]?");
+    });
+    return words.length ? new RegExp(words.join('[^A-Za-z0-9]+'), 'ig') : null;
+  }
+  // boxes (in canvas pixels) around every match on the page
+  function boxes(l, content, vp, q, ctx) {
+    var text = '', runs = [], prev = null, out = [], m, re = findRegex(q);
+    content.items.forEach(function (it) {
+      if (typeof it.str !== 'string') return;
+      if (prev && it.str && !/\s$/.test(text)) {
+        if (Math.abs(it.transform[5] - prev.transform[5]) >= 2 || it.transform[4] - (prev.transform[4] + prev.width) > (it.height || 10) * 0.15) text += ' ';
+      }
+      runs.push({ it: it, at: text.length }); text += it.str;
+      if (it.hasEOL) text += ' ';
+      if (it.str) prev = it;
+    });
+    while (re && (m = re.exec(text))) {
+      var from = m.index, to = from + m[0].length;
+      runs.forEach(function (r) {
+        var s = r.it.str, a = Math.max(from - r.at, 0), b = Math.min(to - r.at, s.length);
+        if (b <= a) return;
+        var t = l.Util.transform(vp.transform, r.it.transform), h = Math.hypot(t[2], t[3]);
+        ctx.font = h + 'px serif';
+        var unit = r.it.width * vp.scale / (ctx.measureText(s).width || 1);
+        out.push({ x: t[4] + ctx.measureText(s.slice(0, a)).width * unit, y: t[5] - h * 0.86, w: ctx.measureText(s.slice(a, b)).width * unit, h: h * 1.12 });
+      });
+    }
+    return out;
+  }
+  function mark(page, holder, canvas, width, q) {
+    $$('.mark', holder).forEach(function (x) { x.remove(); });
+    var vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width * sharp });
+    return Promise.all([lib, page.getTextContent()]).then(function (r) {
+      boxes(r[0], r[1], vp, q, canvas.getContext('2d')).forEach(function (b) {
+        var s = doc.createElement('span'); s.className = 'mark';
+        s.style.cssText = 'left:' + 100 * b.x / vp.width + '%;top:' + 100 * b.y / vp.height + '%;width:' + 100 * b.w / vp.width + '%;height:' + 100 * b.h / vp.height + '%';
+        holder.appendChild(s);
+      });
+    });
+  }
+  function showPage(pane, n, q) {
+    var hl = $('.hl', pane), view = $('.pdf', pane), holder = $('.hl-page', pane);
+    hl.hidden = false; view.hidden = true;
+    var turn = hl._turn = (hl._turn || 0) + 1;
+    hl._n = n; hl._q = q;
+    pdf(view.getAttribute('data-pdf')).then(function (d) {
+      hl._total = d.numPages; n = hl._n = Math.max(1, Math.min(d.numPages, n));
+      $('[data-hl-status]', pane).textContent = 'Page ' + n + ' of ' + d.numPages;
+      return d.getPage(n).then(function (page) {
+        var c = doc.createElement('canvas'), width = Math.min(holder.clientWidth || 700, 900);
+        return draw(page, c, width).then(function () {
+          if (hl._turn !== turn) return;
+          c.style.width = '100%'; holder.innerHTML = ''; holder.style.maxWidth = width + 'px'; holder.appendChild(c);
+          return mark(page, holder, c, width, q).then(function () { var f = $('.mark', holder); if (f) f.scrollIntoView({ block: 'center' }); });
+        });
+      });
+    }).catch(function () { $('[data-hl-status]', pane).textContent = 'This page could not be drawn. Use Open.'; });
+  }
+  $$('[data-hl]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pane = b.closest('[data-pane]'), hl = $('.hl', pane), v = b.getAttribute('data-hl');
+      if (v === 'close') { hl.hidden = true; $('.pdf', pane).hidden = false; pages($('.pdf', pane)); return; }
+      showPage(pane, Math.max(1, Math.min(hl._total || 1, hl._n + +v)), hl._q);
+    });
+  });
+  function escHtml(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  $$('.find').forEach(function (box) {
+    var pane = box.closest('[data-pane]'), input = $('input', box), status = $('.find-status', box), list = $('.find-list', box);
+    var article = box.hasAttribute('data-article') ? $('article', pane) : null, saved = null, text = null, timer = null;
+    function inPages(q) {
+      var url = box.getAttribute('data-text');
+      (text || (text = fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (x) { return x.split('\f'); }))).then(function (pg) {
+        if (input.value.trim() !== q) return;
+        var re = findRegex(q), total = 0, html = '', m;
+        pg.forEach(function (t, i) {
+          var here = 0; re.lastIndex = 0;
+          while ((m = re.exec(t))) {
+            total++;
+            if (here++ < 3 && total <= 60) html += '<li><button type="button" data-page="' + (i + 1) + '"><b>' + ($('[data-deck]', pane) ? 'Slide ' : 'Page ') + (i + 1) + '</b> \u2026' +
+              escHtml(t.slice(Math.max(0, m.index - 50), m.index)) + '<mark>' + escHtml(m[0]) + '</mark>' + escHtml(t.slice(m.index + m[0].length, m.index + m[0].length + 70)) + '\u2026</button></li>';
+          }
+        });
+        status.textContent = total ? total + (total === 1 ? ' match' : ' matches') : 'No matches.';
+        list.innerHTML = html;
+      }).catch(function () { text = null; status.textContent = 'Search is not available for this document.'; });
+    }
+    // the transcript is on the page itself: mark the words and jump from one to the next
+    var at = -1;
+    function inArticle(q) {
+      var re = findRegex(q), nodes = [], w = doc.createTreeWalker(article, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) if (!n.parentNode.closest('.at')) nodes.push(n);
+      nodes.forEach(function (node) {
+        var t = node.nodeValue, m, last = 0, frag = doc.createDocumentFragment();
+        re.lastIndex = 0;
+        while ((m = re.exec(t))) {
+          frag.appendChild(doc.createTextNode(t.slice(last, m.index)));
+          var k = doc.createElement('mark'); k.textContent = m[0]; frag.appendChild(k); last = m.index + m[0].length;
+        }
+        if (!last) return;
+        frag.appendChild(doc.createTextNode(t.slice(last))); node.parentNode.replaceChild(frag, node);
+      });
+      var count = $$('mark', article).length;
+      status.textContent = count ? count + (count === 1 ? ' match' : ' matches') : 'No matches.';
+      if (count) {
+        list.innerHTML = '<li class="steps"><button type="button" class="btn" data-hop="-1">&lsaquo; Previous</button><button type="button" class="btn" data-hop="1">Next &rsaquo;</button></li>';
+        hop(1);
+      }
+    }
+    function hop(step) {
+      var all = $$('mark', article); if (!all.length) return;
+      at = (at + step + all.length) % all.length;
+      all.forEach(function (k, i) { k.className = i === at ? 'now' : ''; });
+      all[at].scrollIntoView({ block: 'center' });
+      status.textContent = 'Match ' + (at + 1) + ' of ' + all.length;
+    }
+    function run() {
+      var q = input.value.trim();
+      list.innerHTML = ''; status.textContent = ''; at = -1;
+      var dk = $('[data-deck]', pane); if (dk && decks.get(dk) && decks.get(dk).q) { decks.get(dk).q = ''; deck(dk); }
+      if (article) { if (saved === null) saved = article.innerHTML; else { article.innerHTML = saved; wirePlay(article); } }
+      if (q.length < 2) return;
+      if (article) inArticle(q); else inPages(q);
+    }
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (article) hop(e.shiftKey ? -1 : 1); else { var b = $('button', list); if (b) b.click(); }
+    });
+    list.addEventListener('click', function (e) {
+      var h = e.target.closest('[data-hop]'); if (h) { hop(+h.getAttribute('data-hop')); return; }
+      var b = e.target.closest('[data-page]'); if (!b) return;
+      var q = input.value.trim(), n = +b.getAttribute('data-page'), d = $('[data-deck]', pane);
+      list.innerHTML = '';
+      if (!d) { showPage(pane, n, q); return; }
+      deck(d);
+      var st = decks.get(d); st.n = n; st.q = q; deck(d);
+    });
+  });
   var timer = null;
   function redraw() { clearTimeout(timer); timer = setTimeout(function () { var el = $('[data-pane="' + shown + '"] [data-deck]'); if (el) deck(el); }, 150); }
   addEventListener('resize', redraw);
 
   /* play from a time in the transcript */
   var frame = $('.screen iframe');
-  $$('.at').forEach(function (b) {
-    b.addEventListener('click', function () { if (frame) frame.src = frame.getAttribute('data-src') + '?t=' + b.getAttribute('data-t') + '&autoplay=1'; });
-  });
+  function wirePlay(el) {
+    $$('.at', el).forEach(function (b) {
+      b.addEventListener('click', function () { if (frame) frame.src = frame.getAttribute('data-src') + '?t=' + b.getAttribute('data-t') + '&autoplay=1'; });
+    });
+  }
+  wirePlay(doc);
 
   /* Bible */
   var bar = $('.tools.bible'), bk = $('[data-bk]'), chs = $('[data-ch]'), box = $('[data-verses]'), cache = {}, hit = [0, 0];
@@ -166,4 +322,17 @@
 
   setLayout('split');
   show(get('tcgf-class-tab', ''));
+})();
+
+/* height for the church website's frame */
+(function () {
+  if (window.parent === window) return;
+  var b = document.body, full = /(^| )(lesson|reader-page)( |$)/.test(b.className);
+  function send() {
+    var h = full ? 900 : Math.ceil(b.getBoundingClientRect().height + 40);
+    window.parent.postMessage({ type: 'tcgf-library-height', height: h }, '*');
+  }
+  if (!full && 'ResizeObserver' in window) new ResizeObserver(send).observe(b);
+  window.addEventListener('load', send);
+  send();
 })();

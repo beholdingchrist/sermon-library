@@ -47,7 +47,26 @@ def _video(cfg, s, m):
     return found[1] if found else ""
 
 
+def firebase_tags(root):
+    """The sign-in and visit-count scripts, when classes.json has a Firebase project."""
+    fb = _settings().get("firebase")
+    if not fb:
+        return ""
+    data = json.dumps(fb).replace("<", "")
+    return (f'<script type="application/json" id="fb-config">{data}</script>\n'
+            f'<script type="module" src="{root}assets/analytics.js"></script>\n')
+
+
+def privacy_link(root):
+    if not _settings().get("firebase"):
+        return ""
+    return f'<p style="text-align:center;font-size:.8rem;margin:0 0 18px"><a href="{root}privacy/">Privacy</a></p>\n'
+
+
 def _shell(cfg, ver, title, body, root, cls, extra=""):
+    extra += firebase_tags(root)
+    if extra and cls != "plain":
+        extra += f'<script type="module" src="{root}assets/login.js?v={ver["login.js"]}"></script>\n'
     return f"""<!doctype html>
 <html lang="en" data-root="{root}">
 <head>
@@ -66,10 +85,11 @@ def _shell(cfg, ver, title, body, root, cls, extra=""):
 """
 
 
-def _nav(cfg, root):
-    return (f'<header class="nav"><a class="brand" href="{root}index.html">{esc(cfg["site_title"])}</a>'
-            f'<nav><a href="{root}index.html">Study on Your Own</a><a class="on" href="{root}classes/">Classes</a></nav>'
-            f'<button type="button" class="theme" data-theme-btn>Dark</button></header>')
+def _nav(cfg, root, on="classes/"):
+    links = "".join(f'<a{" class=on" if on == h else ""} href="{root}{h or "index.html"}">{t}</a>' for h, t in
+                    (("study/", "Study on Your Own"), ("classes/", "Classes"), ("bible/", "Bible Reader")))
+    return (f'<header class="nav"><a class="brand" href="{root}index.html">{esc(cfg["site_title"])}</a><nav>{links}</nav>'
+            f'<span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button></header>')
 
 
 def _art(s, root):
@@ -99,14 +119,14 @@ def _class_page(cfg, ver, s, pretty_date, note):
                       f'<ol>{"".join(rows)}</ol></details>')
     speakers = sorted({m["speaker"] for m in s["sermons"] if m["speaker"]})
     count = f"{n} lessons" + (f" \u00b7 {len(mods)} modules" if len(mods) > 1 else "")
-    about = note or s.get("description") or ""
+    about = [note] if note else s.get("about") or [s.get("description") or ""]
     body = f"""{_nav(cfg, root)}
 <main class="page" data-class="{s['slug']}">
 <section class="intro">
   <div>
     <h1>{esc(s['title'])}</h1>
     {f'<p class="by">{esc(", ".join(speakers))}</p>' if speakers else ''}
-    {f'<p class="about">{esc(about)}</p>' if about else ''}
+    {''.join(f'<p class="about">{esc(p)}</p>' for p in about if p)}
     <p class="count">{count}</p>
     <p class="progress-label" data-progress>Not started</p><div class="bar"><i data-bar></i></div>
     <p><a class="btn dark" href="1/" data-begin>&#9654; Begin class</a></p>
@@ -114,6 +134,7 @@ def _class_page(cfg, ver, s, pretty_date, note):
   {_art(s, root)}
 </section>
 {''.join(blocks)}
+<p class="foot"><a href="{root}privacy/">Privacy</a></p>
 </main>"""
     return _shell(cfg, ver, f"{s['title']} | Classes | {cfg['site_title']}", body, root, "catalog")
 
@@ -128,6 +149,7 @@ def _catalog(cfg, ver, chosen):
 <section class="lead"><p class="kicker">{esc(cfg['site_title'])}</p><h1>Classes</h1>
 <p>Work through a series one lesson at a time, with the video, slides and study material side by side.</p></section>
 <div class="cards">{cards}</div>
+<p class="foot"><a href="{root}privacy/">Privacy</a></p>
 </main>"""
     return _shell(cfg, ver, f"Classes | {cfg['site_title']}", body, root, "catalog")
 
@@ -143,13 +165,18 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
         tabs.append(f'<button type="button" data-tab="{key}">{esc(label)}</button>')
         panes.append(f'<section class="pane" data-pane="{key}" hidden>{content}</section>')
 
+    def find(d, key):
+        src = f' data-text="{root}text/{d["di"]}.txt"' if "di" in d else ""
+        return (f'<div class="find"{src}><input type="search" placeholder="Find in this document" aria-label="Find in {esc(d["label"])}" autocomplete="off">'
+                f'<div class="find-status" aria-live="polite"></div><ul class="find-list"></ul></div>')
+
     docs = sorted(m["docs"], key=lambda d: d["type"] != "slides")
     for d in docs:
         url = root + file_urls[id(d)]
         get = (f'<div class="tools"><a class="btn" href="{url}" target="_blank" rel="noopener">Open</a>'
                f'<a class="btn" href="{url}" download="{esc(s["title"] + " - " + m["title"] + " - " + d["label"] + d["ext"])}">Download</a></div>')
         if d["type"] == "slides" and d["viewable"]:
-            tab(d["slug"], d["label"], f'<div class="deck" data-deck="{url}"><div class="stage"><canvas></canvas></div>'
+            tab(d["slug"], d["label"], f'{find(d, "deck")}<div class="deck" data-deck="{url}"><div class="stage"><canvas></canvas></div>'
                 f'<div class="deck-bar"><button type="button" class="btn" data-go="-1" aria-label="Previous slide">&lsaquo;</button>'
                 f'<span data-count>Loading&hellip;</span><button type="button" class="btn" data-go="1" aria-label="Next slide">&rsaquo;</button></div></div>{get}')
         elif d["type"] == "transcript" and m.get("blocks"):
@@ -160,9 +187,12 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
                         if n in times else "")
                 tag = {"h": "h3", "q": "blockquote"}.get(kind, "p")
                 parts.append(f"<{tag}>{play}{esc(text) if kind == 'h' else features.link_refs(text, root)}</{tag}>")
-            tab(d["slug"], d["label"], f'{get}<article class="text">{"".join(parts)}</article>')
+            tab(d["slug"], d["label"], f'{find(d, "text").replace(" data-text=", " data-article data-none=")}{get}<article class="text">{"".join(parts)}</article>')
         elif d["viewable"]:
-            tab(d["slug"], d["label"], f'{get}<div class="pdf" data-pdf="{url}">Loading&hellip;</div>')
+            tab(d["slug"], d["label"], f'<div class="doc-head">{find(d, "pdf")}{get}</div><div class="hl" hidden><div class="hl-bar"><button type="button" class="btn" data-hl="-1" aria-label="Previous page">&lsaquo;</button>'
+                f'<span data-hl-status aria-live="polite"></span><button type="button" class="btn" data-hl="1" aria-label="Next page">&rsaquo;</button>'
+                f'<button type="button" class="btn" data-hl="close">Show whole document</button></div><div class="hl-page"></div></div>'
+                f'<div class="pdf" data-pdf="{url}"></div>')
         else:
             tab(d["slug"], d["label"], f'{get}<p>This file type cannot be shown here. Use Download.</p>')
 
@@ -188,7 +218,7 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
   <details class="pick"><summary><span class="kicker">Lesson {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
   <div class="layout" role="group" aria-label="Layout"><button type="button" data-layout="split">Side by side</button><button type="button" data-layout="video">Video only</button></div>
   <div class="tabs">{''.join(tabs)}</div>
-  <button type="button" class="theme" data-theme-btn>Dark</button>
+  <span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button>
 </header>
 <main class="stage-wrap" data-class="{s['slug']}" data-lesson="{m['slug']}">
   <section class="screen">{screen}
@@ -201,6 +231,26 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     return _shell(cfg, ver, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, root, "lesson")
 
 
+def _privacy(cfg, ver):
+    root = "../"
+    church = '<a href="https://twincitiesgracefellowship.com/" target="_blank" rel="noopener">Twin Cities Grace Fellowship</a>'
+    body = f"""{_nav(cfg, root, "none")}
+<main class="page text">
+<h1>Privacy</h1>
+<p>{esc(cfg["site_title"])} is a free study library from {church}. You can use all of it without an account.</p>
+<h2>If you sign in</h2>
+<p>We keep your email address, your name if you sign in with Google, and which class lessons you have finished, so your progress
+follows you from one device to another. Passwords are handled by Google's Firebase service; we never see them.</p>
+<h2>Visit counts</h2>
+<p>We use Google Analytics to see how many people visit and which pages are used. It sets cookies and tells us about visits in
+general, such as the kind of device and the rough location.</p>
+<h2>Your choices</h2>
+<p>We do not sell or rent your information. To delete your account and saved progress, sign in, open your account and choose
+<strong>Delete account</strong>, or contact us through {church}.</p>
+</main>"""
+    return _shell(cfg, ver, f"Privacy | {cfg['site_title']}", body, root, "plain")
+
+
 def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
     st = _settings()
     chosen = [s for t in st.get("classes", []) for s in series_list if s["title"] == t]
@@ -208,12 +258,13 @@ def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
     shutil.rmtree(base, ignore_errors=True)
     if not chosen:
         return
-    ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js")}
+    ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js", "login.js")}
 
     def emit(folder, html):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(html, encoding="utf-8")
 
+    emit(out / "privacy", _privacy(cfg, ver))
     emit(base, _catalog(cfg, ver, chosen))
     for s in chosen:
         emit(base / s["slug"], _class_page(cfg, ver, s, pretty_date, st.get("about", {}).get(s["title"], "")))
