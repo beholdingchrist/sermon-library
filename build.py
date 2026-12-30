@@ -394,19 +394,19 @@ def build_index_page(cfg, series_list):
     banner = f"""<div class="hero">
   <div class="eyebrow">{esc(cfg['church_name'])}</div>
   <h1>{esc(cfg['site_title'])}</h1>
-  {features.gospel_link("gospel-btn", "New here? Hear the good news")}
   {features.immerse_section()}
-</div>"""
-    body = f"""<div class="searchbar">
+  <div class="searchbar">
   <form id="search-form" role="search" action="index.html" method="get">
     <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
            placeholder="Search by sermon, series, verse, or any phrase&hellip;">
   </form>
   <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
-</div>
-<section id="results" hidden></section>
-<section id="browse">
+  </div>
+  {features.gospel_link("gospel-btn", "New here? Hear the good news")}
   {features.steps_band()}
+</div>"""
+    body = f"""<section id="results" hidden></section>
+<section id="browse">
   <div class="featurebar">{features.hero_feature(cfg, series_list, pretty_date, thumb_html)}</div>
   {features.browse_strip()}
   {features.latest_section(series_list, pretty_date, thumb_html)}

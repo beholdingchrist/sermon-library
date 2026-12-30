@@ -840,3 +840,17 @@
   box.addEventListener('click', function (e) { if (e.target === box) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) close(); });
 })();
+
+/* sections ease in as they are reached; without this script everything is simply visible */
+(function () {
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var els = document.querySelectorAll('.featurebar .feature, .strip-col, h2.rule, .latest .tile, .cat h2, .grid .card, .rows li');
+  var watch = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      watch.unobserve(e.target);
+    });
+  }, { threshold: 0.08 });
+  els.forEach(function (el) { el.classList.add('reveal'); watch.observe(el); });
+})();
