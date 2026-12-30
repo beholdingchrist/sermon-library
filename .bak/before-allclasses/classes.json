@@ -1,0 +1,15 @@
+{
+  "classes": [
+    "Divine Institutions"
+  ],
+  "about": {},
+  "firebase": {
+    "apiKey": "AIzaSyAWsPel1a_l1pQ2X6dI3M0OHoqBhFTM1Vk",
+    "authDomain": "beholding-christ-library.firebaseapp.com",
+    "projectId": "beholding-christ-library",
+    "storageBucket": "beholding-christ-library.firebasestorage.app",
+    "messagingSenderId": "957010169161",
+    "appId": "1:957010169161:web:a6f83f60115f6e13121e98",
+    "measurementId": "G-L9WE2SSW8Y"
+  }
+}

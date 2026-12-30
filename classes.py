@@ -76,11 +76,13 @@ ICONS = {
     "bible": '<path d="M12 6c-2-1.5-5-2-9-1v14c4-1 7-.5 9 1 2-1.5 5-2 9-1V5c-4-1-7-.5-9 1zM12 6v14"/>',
     "split": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
     "stack": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/>',
+    "right": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 4v16M11 12h10"/>',
     "three": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
     "video": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
     "full": '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
     "dots": '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/>',
     "back": '<path d="M15 5l-7 7 7 7"/>',
+    "page": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4.500"/>',
     "download": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v8M8.500 12.500l3.500 3.500 3.500-3.500"/>',
     "close": '<path d="M6 6l12 12M18 6L6 18"/>',
 }
@@ -94,13 +96,40 @@ ABOUT_FILE = {
 }
 
 
+def layout_switch(series, number, root):
+    """On a Study on Your Own lesson: the page as it is, or the same lesson in columns."""
+    want = _settings().get("classes", "all")
+    if want != "all" and series["title"] not in want:
+        return ""
+    url = f'{root}classes/{series["slug"]}/{number}/'
+    links = "".join(f'<a href="{url}?from=study&amp;layout={k}" title="{t}" aria-label="{t}">{_icon(ICONS[k])}</a>'
+                    for k, t in (("split", "Side by side"), ("stack", "Stacked"), ("three", "Three columns"),
+                                 ("right", "Video beside two stacked panels")))
+    return (f'<div class="study-layout" role="group" aria-label="Layout"><span>Layout</span>'
+            f'<a class="on" aria-current="true" title="Page" aria-label="Page">{_icon(ICONS["page"])}</a>{links}</div>')
+
+
 def notes_box(series, lesson):
     """The personal notes pad for one lesson, shared by the class page and the study page."""
     title = f"{series['title']} - {lesson['title']}"
     return (f'<div class="notes" data-notes="{series["slug"]}/{lesson["slug"]}" data-title="{esc(title)}">'
             '<div class="notes-tools"><button type="button" data-note-export>Download (Word)</button>'
             '<button type="button" data-note-print>Print or save PDF</button><span data-note-status aria-live="polite"></span></div>'
-            '<textarea aria-label="My notes for this lesson" placeholder="Write your notes for this lesson. They save as you type."></textarea>'
+            '<div class="notes-bar" role="toolbar" aria-label="Formatting">'
+            '<button type="button" data-cmd="bold" title="Bold"><b>B</b></button>'
+            '<button type="button" data-cmd="italic" title="Italic"><em>I</em></button>'
+            '<button type="button" data-cmd="underline" title="Underline"><u>U</u></button>'
+            '<button type="button" data-cmd="mark" title="Highlight"><mark>ab</mark></button><i class="sep"></i>'
+            '<button type="button" data-cmd="h3" title="Heading">H</button>'
+            '<button type="button" data-cmd="insertUnorderedList" title="Bulleted list">&bull; List</button>'
+            '<button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>'
+            '<button type="button" data-cmd="blockquote" title="Quote">&ldquo;&rdquo;</button>'
+            '<button type="button" data-cmd="undo" title="Undo">&#8630;</button>'
+            '<button type="button" data-cmd="redo" title="Redo">&#8631;</button><i class="sep"></i>'
+            '<button type="button" data-note-size="-1" title="Smaller text">A&minus;</button>'
+            '<button type="button" data-note-size="1" title="Larger text">A+</button>'
+            '<select data-note-font aria-label="Typeface"><option value="serif">Serif</option><option value="sans">Sans</option></select></div>'
+            '<div class="note-text" data-note-text contenteditable="true" role="textbox" aria-multiline="true" aria-label="My notes for this lesson" data-placeholder="Write your notes for this lesson. They save as you type."></div>'
             '<p class="notes-signin" data-note-signin hidden><button type="button" data-note-login>Sign in</button> to keep your notes on every device.</p></div>')
 
 
@@ -182,14 +211,20 @@ def _class_page(cfg, ver, s, pretty_date, note):
 
 def _catalog(cfg, ver, chosen):
     root = "../"
-    cards = "".join(
-        f'<a class="card" href="{s["slug"]}/">{_art(s, root)}<h2>{esc(s["title"])}</h2>'
-        f'<p>{len(s["sermons"])} lessons</p></a>' for s in chosen)
+    def card(s):
+        n = len(s["sermons"])
+        words = " ".join([s["title"]] + [_name(m["title"])[1] for m in s["sermons"]]).lower()
+        return (f'<a class="card" data-words="{esc(words)}" href="{s["slug"]}/">{_art(s, root)}<h2>{esc(s["title"])}</h2>'
+                f'<p>{n} lesson{"" if n == 1 else "s"}</p></a>')
+
+    cards = "".join(card(s) for s in chosen)
     body = f"""{_nav(cfg, root)}
 <main class="page">
 <section class="lead"><p class="kicker">{esc(cfg['site_title'])}</p><h1>Classes</h1>
-<p>Work through a series one lesson at a time, with the video, slides and study material side by side.</p></section>
+<p>Work through a series one lesson at a time, with the video, slides and study material side by side.</p>
+<input class="find-class" type="search" data-find-class placeholder="Search classes by name or lesson title" aria-label="Search classes"></section>
 <div class="cards">{cards}</div>
+<p class="none" data-none hidden>No class matches that.</p>
 <p class="foot"><a href="{root}privacy/">Privacy</a></p>
 </main>"""
     return _shell(cfg, ver, f"Classes | {cfg['site_title']}", body, root, "catalog")
@@ -261,11 +296,9 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     nxt = f'<a class="btn dark" href="../{num + 1}/" data-done>Next lesson &rarr;</a>' if num < total else '<a class="btn dark" href="../" data-done>Finish class</a>'
     about = ""
     if m.get("about"):
-        about = ('<details class="lesson-about"><summary>About this lesson</summary>'
+        about = ('<details class="lesson-about" open><summary>About this lesson</summary>'
                  + "".join(f"<p>{esc(p)}</p>" for p in m["about"]) + "</details>")
-    ways = [("split", "Side by side"), ("stack", "Stacked"), ("three", "Three columns"), ("video", "Video only")]
-    if not any(d["type"] == "slides" and d["viewable"] for d in m["docs"]):
-        ways.remove(("three", "Three columns"))  # the middle column holds the slides
+    ways = [("split", "Side by side"), ("stack", "Stacked"), ("three", "Three columns"), ("right", "Video beside two stacked panels"), ("video", "Video only")]
     switch = "".join(f'<button type="button" data-layout="{k}" title="{t}" aria-label="{t}">{_icon(ICONS[k])}</button>' for k, t in ways)
     switch += f'<button type="button" data-full title="Full screen" aria-label="Full screen">{_icon(ICONS["full"])}</button>'
     dl_button = drawer = ""
@@ -319,7 +352,9 @@ general, such as the kind of device and the rough location.</p>
 
 def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
     st = _settings()
-    chosen = [s for t in st.get("classes", []) for s in series_list if s["title"] == t]
+    want = st.get("classes", "all")  # "all", or a list of series titles
+    chosen = (list(series_list) if want == "all"
+              else [s for t in want for s in series_list if s["title"] == t])
     base = out / "classes"
     shutil.rmtree(base, ignore_errors=True)
     if not chosen:
@@ -336,4 +371,4 @@ def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
         emit(base / s["slug"], _class_page(cfg, ver, s, pretty_date, st.get("about", {}).get(s["title"], "")))
         for i in range(len(s["sermons"])):
             emit(base / s["slug"] / str(i + 1), _lesson_page(cfg, ver, s, i, file_urls, pretty_date))
-    print(f"  classes: {', '.join(s['title'] for s in chosen)}")
+    print(f"  classes: {len(chosen)} series")

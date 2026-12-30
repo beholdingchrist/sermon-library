@@ -535,6 +535,7 @@ def build_sermon_page(cfg, s, i, file_urls):
     body = f"""{head}
 {features.player(cfg, s, m)}
 {desc}{about}
+{classes.layout_switch(s, i + 1, "../../../")}
 <div class="tabs" role="tablist">{''.join(tabs)}<a href="#my-notes" role="tab" data-tab="my-notes">My Notes</a><a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
 <section class="panel notes" id="panel-my-notes" data-panel="my-notes" hidden>{classes.notes_box(s, m)}</section>

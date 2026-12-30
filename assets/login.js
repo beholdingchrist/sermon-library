@@ -17,6 +17,8 @@ function readNotes() {
   noteKeys().forEach(k => { try { const v = JSON.parse(localStorage.getItem(k)); if (v && typeof v.t === 'string') out[k.slice(NOTE.length)] = v; } catch (e) {} });
   return out;
 }
+// older notes were plain text; formatted ones are marked h
+const asHtml = v => v.h ? v.t : v.t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 const count = p => Object.values(p).reduce((n, c) => n + Object.keys(c).length, 0);
 
 async function start() {
@@ -110,7 +112,7 @@ async function start() {
       if (!r) all[k] = l;
       else if (owner) { if (!(l.u > r.u)) return; all[k] = l; }
       else if (!l.t || r.t.includes(l.t)) return;
-      else all[k] = !r.t || l.t.includes(r.t) ? l : { t: r.t + '\n\n' + l.t, u: Date.now(), n: l.n };
+      else all[k] = !r.t || l.t.includes(r.t) ? l : { t: asHtml(r) + '<br><br>' + asHtml(l), h: 1, u: Date.now(), n: l.n };
       dirty.add(k);
     });
     noteKeys().forEach(k => localStorage.removeItem(k));

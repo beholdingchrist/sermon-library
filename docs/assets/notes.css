@@ -16,3 +16,26 @@
   html.print-note body>#note-print{display:block!important;font:12pt/1.5 Georgia,serif}
   #note-print h1{font-size:18pt;margin:0 0 4pt}#note-print p{margin:0 0 6pt;white-space:pre-wrap}
 }
+/* formatting tools and the writing area */
+.notes-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px;padding:5px;border:1px solid var(--line);border-radius:12px}
+.notes-bar button,.notes-bar select{font:700 .9rem Lato,system-ui,sans-serif;color:inherit;background:transparent;border:0;border-radius:8px;min-width:34px;height:34px;padding:0 9px;cursor:pointer}
+.notes-bar button:hover,.notes-bar select:hover{background:rgba(58,181,176,.18)}
+.notes-bar select option{color:#111;background:#fff}
+.notes-bar i.sep{width:1px;height:22px;background:var(--line);margin:0 3px}
+.notes-bar mark{background:#ffe58a;color:#1b1b1b;padding:0 3px}
+.note-text{min-height:320px;margin:8px 0 10px;padding:14px 16px;font-family:Georgia,serif;line-height:1.6;background:var(--paper,var(--panel,#fff));border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.note-text.sans{font-family:Lato,system-ui,sans-serif}
+.note-text:focus{outline:2px solid var(--teal2);outline-offset:1px}
+.note-text.empty::before{content:attr(data-placeholder);opacity:.55;pointer-events:none;position:absolute}
+.note-text h3,#note-print h3{font-size:1.25em;margin:.6em 0 .2em}
+.note-text ul,.note-text ol{margin:.3em 0;padding-left:1.5em}
+.note-text blockquote{margin:.5em 0;padding-left:14px;border-left:3px solid var(--seafoam)}
+@media print{#note-print span{-webkit-print-color-adjust:exact;print-color-adjust:exact}#note-print div{margin:0 0 4pt;min-height:1em}}
+/* layout buttons on a Study on Your Own lesson */
+.study-layout{display:flex;gap:4px;align-items:center;justify-content:flex-end;margin-top:22px}
+.study-layout span{font-size:.8rem;font-weight:700;opacity:.7;margin-right:6px}
+.study-layout a{width:42px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:inherit}
+.study-layout a:hover{border-color:var(--teal2)}.study-layout a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.study-layout svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.study-layout+.tabs{margin-top:10px}
+@media(max-width:860px){.study-layout{display:none}}

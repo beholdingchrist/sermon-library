@@ -1,7 +1,5 @@
 {
-  "classes": [
-    "Divine Institutions"
-  ],
+  "classes": "all",
   "about": {},
   "firebase": {
     "apiKey": "AIzaSyAWsPel1a_l1pQ2X6dI3M0OHoqBhFTM1Vk",

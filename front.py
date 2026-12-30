@@ -120,7 +120,9 @@ def _lesson_index(series_list, texts, out):
 
 def write(cfg, series_list, out, texts, pretty_date, file_hash):
     st = classes._settings()
-    chosen = [s for t in st.get("classes", []) for s in series_list if s["title"] == t]
+    want = st.get("classes", "all")
+    chosen = (list(series_list) if want == "all"
+              else [s for t in want for s in series_list if s["title"] == t])
     ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js", "login.js", "bible.js")}
     for name in ("home", "bible"):
         shutil.rmtree(out / name, ignore_errors=True)
