@@ -39,33 +39,111 @@
   var lesson = main.getAttribute('data-lesson');
   $$('[data-done]').forEach(function (a) { a.addEventListener('click', function () { done[lesson] = 1; put(key, done); }); });
 
-  /* tabs beside the video */
-  var tabs = $$('.tabs button'), shown = '';
+  /* tabs beside the video, and the ways to lay out the page */
+  var tabs = $$('.tabs button[data-tab]'), shown = '', layout = 'split';
+  var screenBox = $('.screen'), mid = $('.mid'), side = $('.side'), wide = window.matchMedia('(min-width: 861px)');
+  var slidePane = $('[data-deck]') && $('[data-deck]').closest('[data-pane]');
   function show(name) {
     if (!$('[data-pane="' + name + '"]')) name = tabs[0].getAttribute('data-tab');
+    // in three columns the slides have their own, so the right side starts on something else
+    if (layout === 'three' && slidePane && name === slidePane.getAttribute('data-pane')) {
+      var other = tabs.find(function (t) { return t.getAttribute('data-tab') !== name; });
+      name = other.getAttribute('data-tab');
+    }
     shown = name;
     tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === name); });
-    $$('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== name; });
+    $$('.side > [data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== name; });
     var pane = $('[data-pane="' + name + '"]');
     var d = $('[data-deck]', pane); if (d) deck(d);
     var f = $('[data-pdf]', pane); if (f) pages(f);
     if (name === 'bible') verses();
     put('tcgf-class-tab', name);
+    setTimeout(align, 0);
   }
-  tabs.forEach(function (t) { t.addEventListener('click', function () { setLayout('split'); show(t.getAttribute('data-tab')); }); });
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      if (layout === 'video') setLayout('split');
+      show(t.getAttribute('data-tab'));
+    });
+  });
 
-  function setLayout(l) {
+  function setLayout(l, keep) {
+    if (l === 'three' && !(slidePane && wide.matches)) l = 'split';
+    if (l === 'stack' && !wide.matches) l = 'split';
+    layout = l;
+    ['split', 'stack', 'three'].forEach(function (k) { doc.body.classList.toggle('lay-' + k, l === k); });
     doc.body.classList.toggle('video-only', l === 'video');
-    $$('[data-layout]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-layout') === l); });
-    if (l === 'split') redraw();
+    $$('[data-layout]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-layout') === l); b.setAttribute('aria-pressed', b.getAttribute('data-layout') === l); });
+    mid.hidden = l !== 'three';
+    if (slidePane) {
+      var slideTab = $('.tabs button[data-tab="' + slidePane.getAttribute('data-pane') + '"]');
+      slideTab.hidden = l === 'three';
+      // the video never moves in the page, so it keeps playing
+      if (l === 'three') { mid.appendChild(slidePane); slidePane.hidden = false; deck($('[data-deck]', slidePane)); }
+      else if (slidePane.parentNode === mid) { side.insertBefore(slidePane, side.firstChild); slidePane.hidden = true; }
+    }
+    if (keep !== false) put('tcgf-layout', l);
+    if (shown) show(shown);
   }
   $$('[data-layout]').forEach(function (b) { b.addEventListener('click', function () { setLayout(b.getAttribute('data-layout')); }); });
+  wide.addEventListener('change', function () { setLayout(wide.matches ? get('tcgf-layout', 'split') : 'split', false); });
 
-  /* drag the divider */
-  var grip = $('.grip'), dragging = false;
-  grip.addEventListener('pointerdown', function (e) { dragging = true; grip.setPointerCapture(e.pointerId); });
-  grip.addEventListener('pointermove', function (e) { if (dragging) main.style.setProperty('--split', Math.max(30, Math.min(72, 100 * e.clientX / innerWidth)) + '%'); });
-  grip.addEventListener('pointerup', function () { dragging = false; redraw(); });
+  /* bring the top of the slide level with the top of the video */
+  function align() {
+    var el = slidePane && !slidePane.hidden && $('[data-deck]', slidePane), video = $('.screen iframe, .screen .novideo');
+    if (!el) return;
+    el.style.marginTop = '';
+    if (!wide.matches || (layout !== 'split' && layout !== 'three')) return;
+    var box = slidePane.parentNode;
+    var gap = (video.getBoundingClientRect().top + screenBox.scrollTop) - (el.getBoundingClientRect().top + box.scrollTop);
+    el.style.marginTop = Math.max(0, Math.min(gap, box.clientHeight / 2)) + 'px';
+  }
+  if ('ResizeObserver' in window) { var watch = new ResizeObserver(function () { align(); }); watch.observe($('.under')); watch.observe(screenBox); }
+
+  /* the Downloads panel */
+  var opener = $('[data-downloads]'), drawer = $('.drawer');
+  if (opener) {
+    var openDrawer = function (on) {
+      drawer.hidden = !on;
+      opener.classList.toggle('open', on); opener.setAttribute('aria-expanded', on);
+      drawer.style.top = wide.matches ? $('.bar-top').offsetHeight + 'px' : '';
+    };
+    opener.addEventListener('click', function () { openDrawer(drawer.hidden); });
+    $('[data-close]', drawer).addEventListener('click', function () { openDrawer(false); opener.focus(); });
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') openDrawer(false); });
+    doc.addEventListener('click', function (e) { if (!drawer.hidden && !drawer.contains(e.target) && !opener.contains(e.target)) openDrawer(false); });
+  }
+
+  /* drag a divider */
+  $$('.grip').forEach(function (grip) {
+    var dragging = false;
+    grip.addEventListener('pointerdown', function (e) { dragging = true; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+    grip.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var r = main.getBoundingClientRect(), x = 100 * (e.clientX - r.left) / r.width, y = 100 * (e.clientY - r.top) / r.height;
+      var set = function (k, v, lo, hi) { main.style.setProperty(k, Math.max(lo, Math.min(hi, v)) + '%'); };
+      if (layout === 'stack') set('--stack', y, 25, 80);
+      else if (layout === 'three') {
+        var first = 100 * screenBox.getBoundingClientRect().width / r.width;
+        if (grip.classList.contains('grip2')) set('--col2', x - first, 18, 80 - first); else set('--col1', x, 25, 55);
+      } else set('--split', x, 30, 72);
+    });
+    var stop = function () { if (!dragging) return; dragging = false; redraw(); };
+    grip.addEventListener('pointerup', stop); grip.addEventListener('pointercancel', stop);
+  });
+  // the video frame must not swallow the pointer while a divider is being dragged
+  doc.addEventListener('pointerdown', function (e) { if (e.target.classList.contains('grip')) doc.body.classList.add('dragging'); });
+  doc.addEventListener('pointerup', function () { doc.body.classList.remove('dragging'); });
+
+  /* full screen: the whole screen on its own, or a new tab from inside the church website */
+  var full = $('[data-full]');
+  full.addEventListener('click', function () {
+    if (window.parent !== window) { window.open(location.href, '_blank', 'noopener'); return; }
+    if (doc.fullscreenElement) doc.exitFullscreen();
+    else if (html.requestFullscreen) html.requestFullscreen();
+  });
+  if (window.parent === window && !html.requestFullscreen) full.hidden = true;
+  doc.addEventListener('click', function (e) { var m = $('.more'); if (m.open && !m.contains(e.target)) m.open = false; });
 
   /* PDF pages */
   var lib = null;
@@ -93,20 +171,21 @@
       $('[data-count]', el).textContent = 'Slide ' + st.n + ' of ' + d.numPages;
       return d.getPage(st.n).then(function (p) {
         var v = p.getViewport({ scale: 1 }), w = $('.stage', el).clientWidth || el.clientWidth || 600;
-        w = Math.min(w, Math.max(240, innerHeight - 250) * v.width / v.height);
+        var tall = el.closest('.mid, .side').clientHeight - 100;
+        w = Math.min(w, Math.max(240, wide.matches ? tall : innerHeight - 250) * v.width / v.height);
         var holder = $('.sheet', el) || (function () { var h = doc.createElement('div'); h.className = 'sheet'; var c = $('canvas', el); c.parentNode.insertBefore(h, c); h.appendChild(c); return h; })();
         $$('.mark', holder).forEach(function (x) { x.remove(); });
-        return draw(p, $('canvas', el), w).then(function () { if (st.q) return mark(p, holder, $('canvas', el), w, st.q); });
+        return draw(p, $('canvas', el), w).then(function () { align(); if (st.q) return mark(p, holder, $('canvas', el), w, st.q); });
       });
-    }).catch(function () { $('[data-count]', el).textContent = 'The slides could not be shown. Use Open.'; });
+    }).catch(function () { $('[data-count]', el).textContent = 'The slides could not be shown. Get it from Downloads.'; });
   }
   function turn(el, step) {
     var st = decks.get(el); if (!st || !st.total) return;
     st.n = Math.max(1, Math.min(st.total, st.n + step)); deck(el);
   }
   doc.addEventListener('keydown', function (e) {
-    var el = $('[data-pane="' + shown + '"] [data-deck]');
-    if (el && !/SELECT|INPUT/.test(e.target.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) turn(el, e.key === 'ArrowLeft' ? -1 : 1);
+    var el = $(layout === 'three' ? '.mid [data-deck]' : '[data-pane="' + shown + '"] [data-deck]');
+    if (el && !/SELECT|INPUT|TEXTAREA/.test(e.target.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) turn(el, e.key === 'ArrowLeft' ? -1 : 1);
   });
   /* study guide, notes and the like: the browser's own PDF viewer, as in the rest of the library */
   var canInline = !!navigator.pdfViewerEnabled && !window.matchMedia('(pointer: coarse)').matches;
@@ -125,7 +204,7 @@
         var c = doc.createElement('canvas'); el.appendChild(c);
         chain = chain.then(function () { return d.getPage(i); }).then(function (p) { return draw(p, c, width).then(function () { c.style.width = '100%'; }); });
       })(i);
-    }).catch(function () { el.textContent = 'This document could not be shown. Use Open or Download.'; el.removeAttribute('data-drawn'); });
+    }).catch(function () { el.textContent = 'This document could not be shown. Get it from Downloads.'; el.removeAttribute('data-drawn'); });
   }
 
   /* find in a document */
@@ -187,7 +266,7 @@
           return mark(page, holder, c, width, q).then(function () { var f = $('.mark', holder); if (f) f.scrollIntoView({ block: 'center' }); });
         });
       });
-    }).catch(function () { $('[data-hl-status]', pane).textContent = 'This page could not be drawn. Use Open.'; });
+    }).catch(function () { $('[data-hl-status]', pane).textContent = 'This page could not be drawn. Get it from Downloads.'; });
   }
   $$('[data-hl]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -271,7 +350,7 @@
     });
   });
   var timer = null;
-  function redraw() { clearTimeout(timer); timer = setTimeout(function () { var el = $('[data-pane="' + shown + '"] [data-deck]'); if (el) deck(el); }, 150); }
+  function redraw() { clearTimeout(timer); timer = setTimeout(function () { var el = slidePane && !slidePane.hidden && $('[data-deck]', slidePane); if (el) deck(el); }, 150); }
   addEventListener('resize', redraw);
 
   /* play from a time in the transcript */
@@ -320,7 +399,7 @@
     show('bible');
   });
 
-  setLayout('split');
+  setLayout(wide.matches ? get('tcgf-layout', 'split') : 'split', false);
   show(get('tcgf-class-tab', ''));
 })();
 

@@ -63,6 +63,47 @@ def privacy_link(root):
     return f'<p style="text-align:center;font-size:.8rem;margin:0 0 18px"><a href="{root}privacy/">Privacy</a></p>\n'
 
 
+def _icon(d):
+    return f'<svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg>'
+
+
+ICONS = {
+    "slides": '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
+    "transcript": '<path d="M7 4h12v13a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h10v2a3 3 0 0 0 3 3M7 4v11M10 8h6M10 11h6"/>',
+    "study-guide": '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 19a2 2 0 0 1 2-2h13M8.5 9.5l2.2 2.2 4.3-4.4"/>',
+    "notes": '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/>',
+    "my-notes": '<path d="M11 5H5v14h14v-6M17.5 3.5l3 3L12 15l-4 1 1-4z"/>',
+    "bible": '<path d="M12 6c-2-1.5-5-2-9-1v14c4-1 7-.5 9 1 2-1.5 5-2 9-1V5c-4-1-7-.5-9 1zM12 6v14"/>',
+    "split": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+    "stack": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/>',
+    "three": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
+    "video": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+    "full": '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+    "dots": '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/>',
+    "back": '<path d="M15 5l-7 7 7 7"/>',
+    "download": '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v8M8.500 12.500l3.500 3.500 3.500-3.500"/>',
+    "close": '<path d="M6 6l12 12M18 6L6 18"/>',
+}
+
+
+ABOUT_FILE = {
+    "slides": "The slides shown with this lesson.",
+    "transcript": "The teaching written out, to read at your own pace.",
+    "study-guide": "Key ideas and passages from the lesson to work through.",
+    "notes": "The teacher\u2019s own notes for this lesson.",
+}
+
+
+def notes_box(series, lesson):
+    """The personal notes pad for one lesson, shared by the class page and the study page."""
+    title = f"{series['title']} - {lesson['title']}"
+    return (f'<div class="notes" data-notes="{series["slug"]}/{lesson["slug"]}" data-title="{esc(title)}">'
+            '<div class="notes-tools"><button type="button" data-note-export>Download (Word)</button>'
+            '<button type="button" data-note-print>Print or save PDF</button><span data-note-status aria-live="polite"></span></div>'
+            '<textarea aria-label="My notes for this lesson" placeholder="Write your notes for this lesson. They save as you type."></textarea>'
+            '<p class="notes-signin" data-note-signin hidden><button type="button" data-note-login>Sign in</button> to keep your notes on every device.</p></div>')
+
+
 def _shell(cfg, ver, title, body, root, cls, extra=""):
     extra += firebase_tags(root)
     if extra and cls != "plain":
@@ -159,10 +200,11 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     m = s["sermons"][i]
     total = len(s["sermons"])
     video = _video(cfg, s, m)
-    tabs, panes = [], []
+    tabs, panes, files = [], [], []
 
     def tab(key, label, content):
-        tabs.append(f'<button type="button" data-tab="{key}">{esc(label)}</button>')
+        short = "Transcript" if key == "transcript" else "Bible" if key == "bible" else label
+        tabs.append(f'<button type="button" data-tab="{key}" title="{esc(label)}">{_icon(ICONS.get(key, ICONS["notes"]))}<span>{esc(short)}</span></button>')
         panes.append(f'<section class="pane" data-pane="{key}" hidden>{content}</section>')
 
     def find(d, key):
@@ -173,12 +215,15 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     docs = sorted(m["docs"], key=lambda d: d["type"] != "slides")
     for d in docs:
         url = root + file_urls[id(d)]
-        get = (f'<div class="tools"><a class="btn" href="{url}" target="_blank" rel="noopener">Open</a>'
-               f'<a class="btn" href="{url}" download="{esc(s["title"] + " - " + m["title"] + " - " + d["label"] + d["ext"])}">Download</a></div>')
+        get = ""  # downloads live together in the Downloads panel
+        files.append(f'<li><i>{_icon(ICONS.get(d["slug"], ICONS["notes"]))}</i><div><h3>{esc(d["label"])}</h3>'
+                     f'<p>{esc(ABOUT_FILE.get(d["slug"], "A file for this lesson."))}</p>'
+                     f'<a href="{url}" download="{esc(s["title"] + " - " + m["title"] + " - " + d["label"] + d["ext"])}">{_icon(ICONS["download"])}Download</a> '
+                     f'<a href="{url}" target="_blank" rel="noopener">Open</a></div></li>')
         if d["type"] == "slides" and d["viewable"]:
-            tab(d["slug"], d["label"], f'{find(d, "deck")}<div class="deck" data-deck="{url}"><div class="stage"><canvas></canvas></div>'
+            tab(d["slug"], d["label"], f'<div class="deck" data-deck="{url}"><div class="stage"><canvas></canvas></div>'
                 f'<div class="deck-bar"><button type="button" class="btn" data-go="-1" aria-label="Previous slide">&lsaquo;</button>'
-                f'<span data-count>Loading&hellip;</span><button type="button" class="btn" data-go="1" aria-label="Next slide">&rsaquo;</button></div></div>{get}')
+                f'<span data-count>Loading&hellip;</span><button type="button" class="btn" data-go="1" aria-label="Next slide">&rsaquo;</button></div></div><div class="deck-tools">{find(d, "deck")}{get}</div>')
         elif d["type"] == "transcript" and m.get("blocks"):
             times = (m.get("times") or {}) if video else {}
             parts = []
@@ -194,11 +239,12 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
                 f'<button type="button" class="btn" data-hl="close">Show whole document</button></div><div class="hl-page"></div></div>'
                 f'<div class="pdf" data-pdf="{url}"></div>')
         else:
-            tab(d["slug"], d["label"], f'{get}<p>This file type cannot be shown here. Use Download.</p>')
+            tab(d["slug"], d["label"], '<p>This file type cannot be shown here. Get it from Downloads.</p>')
 
     book, ch = m.get("passage") or ("john", 1)
     books = "".join(f'<option value="{features.bslug(b)}" data-chapters="{len(features.VERSES[features.bslug(b)])}">{esc(b)}</option>'
                     for b in features.BOOKS)
+    tab("my-notes", "My Notes", notes_box(s, m))
     tab("bible", "Bible (KJV)", f'<div class="tools bible" data-book="{book}" data-chapter="{ch}"><select data-bk aria-label="Book">{books}</select>'
         f'<select data-ch aria-label="Chapter"></select><button type="button" class="btn" data-step="-1" aria-label="Previous chapter">&lsaquo;</button>'
         f'<button type="button" class="btn" data-step="1" aria-label="Next chapter">&rsaquo;</button></div>'
@@ -213,22 +259,42 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
               if video else f'<div class="novideo">{_art(s, root)}<p>No video for this lesson yet.</p></div>')
     prev = f'<a class="btn" href="../{num - 1}/">&larr; Previous</a>' if i else '<span></span>'
     nxt = f'<a class="btn dark" href="../{num + 1}/" data-done>Next lesson &rarr;</a>' if num < total else '<a class="btn dark" href="../" data-done>Finish class</a>'
+    about = ""
+    if m.get("about"):
+        about = ('<details class="lesson-about"><summary>About this lesson</summary>'
+                 + "".join(f"<p>{esc(p)}</p>" for p in m["about"]) + "</details>")
+    ways = [("split", "Side by side"), ("stack", "Stacked"), ("three", "Three columns"), ("video", "Video only")]
+    if not any(d["type"] == "slides" and d["viewable"] for d in m["docs"]):
+        ways.remove(("three", "Three columns"))  # the middle column holds the slides
+    switch = "".join(f'<button type="button" data-layout="{k}" title="{t}" aria-label="{t}">{_icon(ICONS[k])}</button>' for k, t in ways)
+    switch += f'<button type="button" data-full title="Full screen" aria-label="Full screen">{_icon(ICONS["full"])}</button>'
+    dl_button = drawer = ""
+    if files:
+        dl_button = f'<button type="button" data-downloads aria-expanded="false" title="Downloads">{_icon(ICONS["download"])}<span>Downloads</span></button>'
+        drawer = (f'<aside class="drawer" aria-label="Downloads" hidden><div class="drawer-head"><h2>Downloads</h2>'
+                  f'<button type="button" class="round" data-close aria-label="Close">{_icon(ICONS["close"])}</button></div>'
+                  f'<ul>{"".join(files)}</ul></aside>')
     body = f"""<header class="bar-top">
-  <a class="round" href="../" aria-label="Back to the class">&lsaquo;</a>
+  <a class="round" href="../" aria-label="Back to the class">{_icon(ICONS["back"])}</a>
   <details class="pick"><summary><span class="kicker">Lesson {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
-  <div class="layout" role="group" aria-label="Layout"><button type="button" data-layout="split">Side by side</button><button type="button" data-layout="video">Video only</button></div>
-  <div class="tabs">{''.join(tabs)}</div>
-  <span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button>
+  <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu"><button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Library home</a></div></details>
+  <div class="layout" role="group" aria-label="Layout">{switch}</div>
+  <div class="tabs">{''.join(tabs)}{dl_button}</div>
+  <span data-account></span>
 </header>
 <main class="stage-wrap" data-class="{s['slug']}" data-lesson="{m['slug']}">
   <section class="screen">{screen}
     <div class="under"><h1>{esc(name)}</h1><p class="meta">{esc(DOT.join(x for x in (s["title"], pretty_date(m["date"]), m["speaker"]) if x))}</p>
-    <div class="pn">{prev}{nxt}</div></div>
+    <div class="pn">{prev}{nxt}</div>{about}</div>
   </section>
   <div class="grip" aria-hidden="true"></div>
+  <div class="mid" hidden></div>
+  <div class="grip grip2" aria-hidden="true"></div>
   <aside class="side">{''.join(panes)}</aside>
-</main>"""
-    return _shell(cfg, ver, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, root, "lesson")
+</main>{drawer}"""
+    notes = (f'<link rel="stylesheet" href="{root}assets/notes.css?v={ver["notes.css"]}">\n'
+             f'<script defer src="{root}assets/notes.js?v={ver["notes.js"]}"></script>\n')
+    return _shell(cfg, ver, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, root, "lesson", notes)
 
 
 def _privacy(cfg, ver):
@@ -239,8 +305,8 @@ def _privacy(cfg, ver):
 <h1>Privacy</h1>
 <p>{esc(cfg["site_title"])} is a free study library from {church}. You can use all of it without an account.</p>
 <h2>If you sign in</h2>
-<p>We keep your email address, your name if you sign in with Google, and which class lessons you have finished, so your progress
-follows you from one device to another. Passwords are handled by Google's Firebase service; we never see them.</p>
+<p>We keep your email address, your name if you sign in with Google, which class lessons you have finished, and any notes you write
+on a lesson, so they follow you from one device to another. Passwords are handled by Google's Firebase service; we never see them.</p>
 <h2>Visit counts</h2>
 <p>We use Google Analytics to see how many people visit and which pages are used. It sets cookies and tells us about visits in
 general, such as the kind of device and the rough location.</p>
@@ -258,7 +324,7 @@ def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
     shutil.rmtree(base, ignore_errors=True)
     if not chosen:
         return
-    ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js", "login.js")}
+    ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js", "login.js", "notes.css", "notes.js")}
 
     def emit(folder, html):
         folder.mkdir(parents=True, exist_ok=True)

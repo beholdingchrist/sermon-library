@@ -23,6 +23,7 @@ import features
 import classes
 import front
 import timings
+import lesson_about
 
 try:
     from pypdf import PdfReader
@@ -282,12 +283,24 @@ def study_page(html):
     return re.sub(r'(href|src|action)="(?![a-z]+:|#|/|\.\./|")(?:\./)?', r'\1="../', html)
 
 
-def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
+def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", notes=False):
     bar = ""
+    # lesson pages: the notes pad, and sign-in so notes follow the person
+    pad_css = pad_js = slot = ""
+    if notes:
+        names = ["notes.css", "notes.js"]
+        if classes.firebase_tags(root):
+            names += ["account.css", "login.js"]
+            slot = '<span data-account></span>'
+        v = {n: file_hash(ASSETS / n)[:8] for n in names}
+        pad_css = "".join(f'<link rel="stylesheet" href="{root}assets/{n}?v={v[n]}">\n' for n in names if n.endswith(".css"))
+        pad_js = f'<script src="{root}assets/notes.js?v={v["notes.js"]}"></script>\n'
+        if "login.js" in v:
+            pad_js += f'<script type="module" src="{root}assets/login.js?v={v["login.js"]}"></script>\n'
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Classes</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button></div>
+    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Classes</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
     <form class="mini-search" action="{root}study/" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
     </form>
@@ -314,7 +327,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{root}assets/style.css?v={ver["style.css"]}">
-</head>
+{pad_css}</head>
 <body>
 <header class="banner">
   <div class="wrap">
@@ -327,7 +340,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 </main>
 {features.gospel_box(cfg)}
 {classes.privacy_link(root)}{classes.firebase_tags(root)}<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
-</body>
+{pad_js}</body>
 </html>
 """
 
@@ -515,15 +528,20 @@ def build_sermon_page(cfg, s, i, file_urls):
 <h1>{esc(m['title'])}</h1>
 {'<div class="meta-banner">' + ml + '</div>' if ml else ''}</div>"""
     lesson_path = f"s/{s['slug']}/{m['slug']}/"
+    about = ""
+    if m.get("about"):
+        about = ('<section class="series-about"><h2>About this lesson</h2>'
+                 + "".join(f"<p>{esc(p)}</p>" for p in m["about"]) + "</section>")
     body = f"""{head}
 {features.player(cfg, s, m)}
-{desc}
-<div class="tabs" role="tablist">{''.join(tabs)}<a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
+{desc}{about}
+<div class="tabs" role="tablist">{''.join(tabs)}<a href="#my-notes" role="tab" data-tab="my-notes">My Notes</a><a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
+<section class="panel notes" id="panel-my-notes" data-panel="my-notes" hidden>{classes.notes_box(s, m)}</section>
 {features.bible_panel(m)}
 <div class="prevnext">{prev_link}{next_link}</div>"""
     return page(cfg, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, "../../../",
-                desc=m["description"], crumbs=crumbs)
+                desc=m["description"], crumbs=crumbs, notes=True)
 
 
 # --------------------------------------------------------------------------- build
@@ -557,6 +575,7 @@ def main():
     print("Scanning library...")
     series_list = scan(cfg)
     apply_series_config(series_list)
+    lesson_about.apply(series_list)
     features.prepare(cfg, series_list)
     if not series_list:
         sys.exit("Nothing to build. Add PDFs under library/<Series>/<Sermon>/ and run again.")

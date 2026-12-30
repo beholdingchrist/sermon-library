@@ -1,0 +1,19 @@
+/* Sign-in button and box on the Study on Your Own lesson pages */
+.topbar [data-account]{flex:0 0 auto}
+.topbar .account{font:700 .85rem Lato,system-ui,sans-serif;color:var(--navy);background:var(--tint);border:1px solid var(--line);border-radius:999px;padding:6px 14px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.signin{border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--navy);width:min(380px,92vw);padding:24px}
+.signin::backdrop{background:rgba(0,20,40,.5)}
+.signin h2{font-size:1.6rem;margin:0 0 .4em}
+.signin .x{position:absolute;right:12px;top:10px;border:0;background:none;color:inherit;font-size:1.5rem;cursor:pointer}
+.signin input{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.signin .btn{font:700 .9rem Lato,system-ui,sans-serif;background:transparent;color:inherit;border:1px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer}
+.signin .btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.signin .wide{width:100%}
+.signin .or{text-align:center;opacity:.7;margin:10px 0}
+.signin .link{display:block;border:0;background:none;color:inherit;opacity:.75;text-decoration:underline;font-size:.85rem;padding:8px 0;cursor:pointer}
+.signin .msg{color:#b3261e;font-weight:700;font-size:.9rem}.signin .msg:empty{display:none}
+.signin .fine{font-size:.85rem;opacity:.75;margin-bottom:0}
+html[data-theme="dark"] .signin{background:#0e1d2c;color:#eef5f7}
+html[data-theme="dark"] .signin .btn.dark{background:var(--seafoam);border-color:var(--seafoam);color:var(--navy)}
+html[data-theme="dark"] .signin .msg{color:#ffb4ab}
+html[data-theme="dark"] .topbar .account{color:#eef5f7}
