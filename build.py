@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import features
+import classes
 import timings
 
 try:
@@ -635,6 +636,7 @@ def main():
     for sub_dir in ("scripture", "topics"):
         shutil.rmtree(OUT / sub_dir, ignore_errors=True)
     features.write_pages(cfg, series_list, texts, OUT, page, pretty_date)
+    classes.write(cfg, series_list, OUT, file_urls, pretty_date, file_hash)
 
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
 

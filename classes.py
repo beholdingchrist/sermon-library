@@ -1,0 +1,222 @@
+"""Classes: a catalog, a page per class (modules and lessons) and a full-window lesson screen.
+Which series are classes is set in classes.json. Everything else comes from the library itself."""
+import json
+import re
+import shutil
+from pathlib import Path
+from urllib.parse import quote
+
+import features
+from features import esc
+
+ROOT = Path(__file__).resolve().parent
+DOT = " \u00b7 "
+
+
+def _settings():
+    f = ROOT / "classes.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def _name(title):
+    """'Lesson 4: Institution of Marriage Pt. 1' -> ('4', 'Institution of Marriage Pt. 1')"""
+    m = re.match(r"^Lesson (\d+)\s*[:\-\u2013]?\s*(.*)$", title)
+    return (m[1], m[2] or title) if m else ("", title)
+
+
+def _stem(title):
+    return re.sub(r"[\s,\-\u2013]*\(?\b(?:Pt|Part)\b\.?\s*(?:\d+|[IVX]+)\)?\s*$", "", _name(title)[1], flags=re.I)
+
+
+def modules(sermons):
+    """Lessons in a row that share a name ('... Pt. 1', '... Pt. 2') make one module."""
+    groups = []
+    for m in sermons:
+        stem = _stem(m["title"])
+        if groups and groups[-1][0] == stem:
+            groups[-1][1].append(m)
+        else:
+            groups.append((stem, [m]))
+    if len(sermons) < 1.5 * len(groups):           # names rarely repeat: one plain list
+        return [("All lessons", list(sermons))]
+    return groups
+
+
+def _video(cfg, s, m):
+    found = re.search(r'<iframe src="([^"]+)"', features.player(cfg, s, m))
+    return found[1] if found else ""
+
+
+def _shell(cfg, ver, title, body, root, cls, extra=""):
+    return f"""<!doctype html>
+<html lang="en" data-root="{root}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{{if(localStorage.getItem('tcgf-dark')==='1')document.documentElement.setAttribute('data-theme','dark')}}catch(e){{}}</script>
+<title>{esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{root}assets/classes.css?v={ver['classes.css']}">
+</head>
+<body class="{cls}">
+{body}
+{extra}<script src="{root}assets/classes.js?v={ver['classes.js']}"></script>
+</body>
+</html>
+"""
+
+
+def _nav(cfg, root):
+    return (f'<header class="nav"><a class="brand" href="{root}index.html">{esc(cfg["site_title"])}</a>'
+            f'<nav><a href="{root}index.html">Study on Your Own</a><a class="on" href="{root}classes/">Classes</a></nav>'
+            f'<button type="button" class="theme" data-theme-btn>Dark</button></header>')
+
+
+def _art(s, root):
+    if s.get("image"):
+        return f'<img class="art" src="{root}covers/{quote(s["image"])}" alt="">'
+    return f'<div class="art ph">{esc(s["title"])}</div>'
+
+
+def _class_page(cfg, ver, s, pretty_date, note):
+    root = "../../"
+    blocks, n = [], 0
+    mods = modules(s["sermons"])
+    for i, (name, lessons) in enumerate(mods, 1):
+        rows = []
+        first = n + 1
+        for m in lessons:
+            n += 1
+            kinds = ["Video"] if _video(cfg, s, m) else []
+            kinds += [d["label"] for d in m["docs"]]
+            rows.append(f'<li data-lesson="{m["slug"]}"><i class="dot" aria-hidden="true"></i><a href="{n}/">'
+                        f'<span class="kicker">Lesson {n}</span><strong>{esc(_name(m["title"])[1])}</strong>'
+                        f'<span class="meta">{esc(DOT.join(x for x in (pretty_date(m["date"]), ", ".join(kinds)) if x))}</span></a></li>')
+        span = f"Lesson {first}" if first == n else f"Lessons {first}\u2013{n}"
+        head = f"Module {i} \u00b7 {span}" if len(mods) > 1 else span
+        blocks.append(f'<details class="module" open><summary><span class="ring" data-ring>0/{len(lessons)}</span>'
+                      f'<span><span class="kicker">{head}</span><h2>{esc(name)}</h2></span></summary>'
+                      f'<ol>{"".join(rows)}</ol></details>')
+    speakers = sorted({m["speaker"] for m in s["sermons"] if m["speaker"]})
+    count = f"{n} lessons" + (f" \u00b7 {len(mods)} modules" if len(mods) > 1 else "")
+    about = note or s.get("description") or ""
+    body = f"""{_nav(cfg, root)}
+<main class="page" data-class="{s['slug']}">
+<section class="intro">
+  <div>
+    <h1>{esc(s['title'])}</h1>
+    {f'<p class="by">{esc(", ".join(speakers))}</p>' if speakers else ''}
+    {f'<p class="about">{esc(about)}</p>' if about else ''}
+    <p class="count">{count}</p>
+    <p class="progress-label" data-progress>Not started</p><div class="bar"><i data-bar></i></div>
+    <p><a class="btn dark" href="1/" data-begin>&#9654; Begin class</a></p>
+  </div>
+  {_art(s, root)}
+</section>
+{''.join(blocks)}
+</main>"""
+    return _shell(cfg, ver, f"{s['title']} | Classes | {cfg['site_title']}", body, root, "catalog")
+
+
+def _catalog(cfg, ver, chosen):
+    root = "../"
+    cards = "".join(
+        f'<a class="card" href="{s["slug"]}/">{_art(s, root)}<h2>{esc(s["title"])}</h2>'
+        f'<p>{len(s["sermons"])} lessons</p></a>' for s in chosen)
+    body = f"""{_nav(cfg, root)}
+<main class="page">
+<section class="lead"><p class="kicker">{esc(cfg['site_title'])}</p><h1>Classes</h1>
+<p>Work through a series one lesson at a time, with the video, slides and study material side by side.</p></section>
+<div class="cards">{cards}</div>
+</main>"""
+    return _shell(cfg, ver, f"Classes | {cfg['site_title']}", body, root, "catalog")
+
+
+def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
+    root = "../../../"
+    m = s["sermons"][i]
+    total = len(s["sermons"])
+    video = _video(cfg, s, m)
+    tabs, panes = [], []
+
+    def tab(key, label, content):
+        tabs.append(f'<button type="button" data-tab="{key}">{esc(label)}</button>')
+        panes.append(f'<section class="pane" data-pane="{key}" hidden>{content}</section>')
+
+    docs = sorted(m["docs"], key=lambda d: d["type"] != "slides")
+    for d in docs:
+        url = root + file_urls[id(d)]
+        get = (f'<div class="tools"><a class="btn" href="{url}" target="_blank" rel="noopener">Open</a>'
+               f'<a class="btn" href="{url}" download="{esc(s["title"] + " - " + m["title"] + " - " + d["label"] + d["ext"])}">Download</a></div>')
+        if d["type"] == "slides" and d["viewable"]:
+            tab(d["slug"], d["label"], f'<div class="deck" data-deck="{url}"><div class="stage"><canvas></canvas></div>'
+                f'<div class="deck-bar"><button type="button" class="btn" data-go="-1" aria-label="Previous slide">&lsaquo;</button>'
+                f'<span data-count>Loading&hellip;</span><button type="button" class="btn" data-go="1" aria-label="Next slide">&rsaquo;</button></div></div>{get}')
+        elif d["type"] == "transcript" and m.get("blocks"):
+            times = (m.get("times") or {}) if video else {}
+            parts = []
+            for n, (kind, text) in enumerate(m["blocks"], 1):
+                play = (f'<button type="button" class="at" data-t="{times[n]}">&#9654; {features._stamp(times[n])}</button> '
+                        if n in times else "")
+                tag = {"h": "h3", "q": "blockquote"}.get(kind, "p")
+                parts.append(f"<{tag}>{play}{esc(text) if kind == 'h' else features.link_refs(text, root)}</{tag}>")
+            tab(d["slug"], d["label"], f'{get}<article class="text">{"".join(parts)}</article>')
+        elif d["viewable"]:
+            tab(d["slug"], d["label"], f'{get}<div class="pdf" data-pdf="{url}">Loading&hellip;</div>')
+        else:
+            tab(d["slug"], d["label"], f'{get}<p>This file type cannot be shown here. Use Download.</p>')
+
+    book, ch = m.get("passage") or ("john", 1)
+    books = "".join(f'<option value="{features.bslug(b)}" data-chapters="{len(features.VERSES[features.bslug(b)])}">{esc(b)}</option>'
+                    for b in features.BOOKS)
+    tab("bible", "Bible (KJV)", f'<div class="tools bible" data-book="{book}" data-chapter="{ch}"><select data-bk aria-label="Book">{books}</select>'
+        f'<select data-ch aria-label="Chapter"></select><button type="button" class="btn" data-step="-1" aria-label="Previous chapter">&lsaquo;</button>'
+        f'<button type="button" class="btn" data-step="1" aria-label="Next chapter">&rsaquo;</button></div>'
+        f'<article class="text" data-verses></article>')
+
+    num = i + 1
+    name = _name(m["title"])[1]
+    listing = "".join(
+        f'<li data-lesson="{x["slug"]}"{" class=here" if k == num else ""}><i class="dot"></i><a href="../{k}/">{k}. {esc(_name(x["title"])[1])}</a></li>'
+        for k, x in enumerate(s["sermons"], 1))
+    screen = (f'<iframe src="{video}" data-src="{video}" title="{esc(m["title"])}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+              if video else f'<div class="novideo">{_art(s, root)}<p>No video for this lesson yet.</p></div>')
+    prev = f'<a class="btn" href="../{num - 1}/">&larr; Previous</a>' if i else '<span></span>'
+    nxt = f'<a class="btn dark" href="../{num + 1}/" data-done>Next lesson &rarr;</a>' if num < total else '<a class="btn dark" href="../" data-done>Finish class</a>'
+    body = f"""<header class="bar-top">
+  <a class="round" href="../" aria-label="Back to the class">&lsaquo;</a>
+  <details class="pick"><summary><span class="kicker">Lesson {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
+  <div class="layout" role="group" aria-label="Layout"><button type="button" data-layout="split">Side by side</button><button type="button" data-layout="video">Video only</button></div>
+  <div class="tabs">{''.join(tabs)}</div>
+  <button type="button" class="theme" data-theme-btn>Dark</button>
+</header>
+<main class="stage-wrap" data-class="{s['slug']}" data-lesson="{m['slug']}">
+  <section class="screen">{screen}
+    <div class="under"><h1>{esc(name)}</h1><p class="meta">{esc(DOT.join(x for x in (s["title"], pretty_date(m["date"]), m["speaker"]) if x))}</p>
+    <div class="pn">{prev}{nxt}</div></div>
+  </section>
+  <div class="grip" aria-hidden="true"></div>
+  <aside class="side">{''.join(panes)}</aside>
+</main>"""
+    return _shell(cfg, ver, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, root, "lesson")
+
+
+def write(cfg, series_list, out, file_urls, pretty_date, file_hash):
+    st = _settings()
+    chosen = [s for t in st.get("classes", []) for s in series_list if s["title"] == t]
+    base = out / "classes"
+    shutil.rmtree(base, ignore_errors=True)
+    if not chosen:
+        return
+    ver = {n: file_hash(ROOT / "assets" / n)[:8] for n in ("classes.css", "classes.js")}
+
+    def emit(folder, html):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(html, encoding="utf-8")
+
+    emit(base, _catalog(cfg, ver, chosen))
+    for s in chosen:
+        emit(base / s["slug"], _class_page(cfg, ver, s, pretty_date, st.get("about", {}).get(s["title"], "")))
+        for i in range(len(s["sermons"])):
+            emit(base / s["slug"] / str(i + 1), _lesson_page(cfg, ver, s, i, file_urls, pretty_date))
+    print(f"  classes: {', '.join(s['title'] for s in chosen)}")
