@@ -1,4 +1,10 @@
 {
   "_help": "Fixes a lesson title the importer gets wrong. Key is 'Series|lesson number'. The importer applies these every run.",
-  "Ephesians|17": "Ephesians Before Him in Love Pt. 2"
+  "Ephesians|17": "Ephesians Before Him in Love Pt. 2",
+  "Bible Survey Series|16": "I Am That I Am Pt. 1-2 (Lessons 16-17)",
+  "Bible Survey Series|98": "Visions in Daniel - Daniel 9 Pt. 1-2 (Lessons 98-99)",
+  "Forgiveness, Forgiven, Forgiving|9": "The Power of Forgiveness Pt. 2-3 (Lessons 9-10)",
+  "Local Assembly|1": "The Local Assembly, The Body of Christ (Lessons 1-3)",
+  "Union in Christ|9": "The Inward Use of Our Identity in Christ",
+  "Standalone|1": "=Behold Him"
 }

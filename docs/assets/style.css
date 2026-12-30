@@ -712,3 +712,6 @@ html[data-theme="dark"] .book.none { background: none; color: #6f8696; }
 html[data-theme="dark"] .viewer iframe { border-color: var(--hair); }
 html[data-theme="dark"] .strip-col .pill.ghost { color: #fff; }
 @media (max-width: 600px) { .theme-btn { padding: 6px 10px; } }
+html[data-theme="dark"] .featurebar .feature { background: linear-gradient(150deg, #0f2740 0%, #002e53 55%, #0b5560 100%); }
+html[data-theme="dark"] .strip-col:nth-child(3) { background: linear-gradient(160deg, #2b5d86 0%, #0b1c2e 100%); }
+.feature-art, .serieswall a { text-decoration: none; }

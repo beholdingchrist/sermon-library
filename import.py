@@ -234,7 +234,8 @@ def main():
             data["title"] = f"Lesson {lesson}: {m['title']}" if m["title"] else data.get("title", f"Lesson {lesson}")
             fixed = TITLE_FIXES.get(f"{series}|{lesson}")
             if fixed:
-                data["title"] = f"Lesson {lesson}: {fixed}"
+                # a fix starting with "=" is used exactly as written, without "Lesson N:" (for standalone messages)
+                data["title"] = fixed[1:].strip() if fixed.startswith("=") else f"Lesson {lesson}: {fixed}"
             if m["date"]:
                 data["date"] = m["date"]
             sj.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
