@@ -145,7 +145,7 @@ def reading_panel(blocks, root, times=None):
     return (f'<section class="panel" id="panel-read" data-panel="read" hidden>\n'
             f'<div class="toolbar"><button type="button" class="btn ghost" data-size="-1" aria-label="Smaller text">A&minus;</button>'
             f'<button type="button" class="btn ghost" data-size="1" aria-label="Larger text">A+</button>'
-            f'<button type="button" class="btn ghost" data-dark aria-pressed="false">Dark mode</button>{find}</div>\n'
+            f'{find}</div>\n'
             f'<div class="reader-wrap{"" if outline else " solo"}">{outline}<article class="reader">{tip}{"".join(parts)}</article></div>\n</section>')
 
 
@@ -224,7 +224,25 @@ def latest_section(series_list, pretty_date, thumb_html):
         cards.append(f'<a class="tile" href="s/{s["slug"]}/{m["slug"]}/">{thumb_html(s, "./")}'
                      f'<span class="tile-body"><span class="eyebrow">{esc(s["title"])}</span>'
                      f'<strong>{esc(m["title"])}</strong><span class="meta">{esc(pretty_date(m["date"]))}</span></span></a>')
-    return f'<h2 class="rule">Latest lessons</h2><div class="tiles latest">{"".join(cards)}</div>' if cards else ""
+    return (f'<div class="band tinted">{_band_head("Listen and read", "Latest lessons", "series/", "Browse all series")}'
+            f'<div class="tiles latest">{"".join(cards)}</div></div>') if cards else ""
+
+
+def _band_head(label, title, href="", link=""):
+    more = f'<a href="{href}">{link} &rarr;</a>' if href else ""
+    return (f'<div class="band-head"><div><span class="eyebrow">{label}</span>'
+            f'<h2>{title}</h2></div>{more}</div>')
+
+
+def series_wall(series_list, thumb_html):
+    """Every series, at the foot of the home page."""
+    cards = []
+    for s in series_list:
+        n = len(s["sermons"])
+        cards.append(f'<a href="s/{s["slug"]}/">{thumb_html(s, "./")}<strong>{esc(s["title"])}</strong>'
+                     f'<span class="meta">{n} lesson{"" if n == 1 else "s"}</span></a>')
+    return (f'<div class="band" id="all-series">{_band_head("Study", "All series")}'
+            f'<div class="serieswall">{"".join(cards)}</div></div>')
 
 
 # --------------------------------------------------------------------------- welcome

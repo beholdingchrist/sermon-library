@@ -116,6 +116,7 @@ def main():
     type_map = {norm(k): v for k, v in icfg["folders"].items()}
     excluded = {norm(x) for x in icfg.get("exclude_series", [])}
 
+    print("Reading the Google Drive folders (this can take a minute)...", flush=True)
     items, review = [], []          # items: dicts; review: strings
     for sdir in (sorted(p for p in src.iterdir() if p.is_dir() and not p.name.startswith(".")) if src_ok else []):
         if norm(sdir.name) in excluded:
@@ -210,9 +211,15 @@ def main():
         rows.append([it["series"], it["lesson"], it["label"], it["file"].name, rel, action])
         if action != "up to date" and not plan_only:
             folder.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(it["file"], dest)
+            print(f"  copying {it['series']} / Lesson {it['lesson']} / {it['label']} ...", flush=True)
+            tmp = dest.with_name(dest.name + ".part")     # never leave a half-copied PDF behind
+            shutil.copy2(it["file"], tmp)
+            tmp.replace(dest)
             state[rel] = sig
             copied += 1
+            if copied % 20 == 0:                          # so a stopped import picks up where it left off
+                CACHE.mkdir(exist_ok=True)
+                STATE.write_text(json.dumps(state, indent=1), encoding="utf-8")
 
     # sermon.json per lesson: stable slug, order, plus title/date when known (other keys are preserved)
     if not plan_only:

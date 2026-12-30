@@ -103,10 +103,6 @@
       b.addEventListener('click', function () { size = Math.max(-2, Math.min(6, size + +b.getAttribute('data-size'))); store('tcgf-size', size); applySize(); });
     });
     applySize();
-    var dark = readPanel.querySelector('[data-dark]');
-    var setDark = function (on) { readPanel.classList.toggle('dark', on); dark.setAttribute('aria-pressed', on ? 'true' : 'false'); dark.textContent = on ? 'Light mode' : 'Dark mode'; };
-    setDark(store('tcgf-dark') === '1');
-    dark.addEventListener('click', function () { var on = !readPanel.classList.contains('dark'); setDark(on); store('tcgf-dark', on ? '1' : '0'); });
     var url = readPanel.ownerDocument.querySelector('button.share');
     art.querySelectorAll('h2[id], p[id], blockquote[id]').forEach(function (el) {
       var b = document.createElement('button');
@@ -844,7 +840,7 @@
 /* sections ease in as they are reached; without this script everything is simply visible */
 (function () {
   if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var els = document.querySelectorAll('.featurebar .feature, .strip-col, h2.rule, .latest .tile, .cat h2, .grid .card, .rows li');
+  var els = document.querySelectorAll('.featurebar .feature, .strip-col, h2.rule, .latest .tile, .serieswall a, .cat h2, .grid .card, .rows li');
   var watch = new IntersectionObserver(function (es) {
     es.forEach(function (e) {
       if (!e.isIntersecting) return;
@@ -853,4 +849,22 @@
     });
   }, { threshold: 0.08 });
   els.forEach(function (el) { el.classList.add('reveal'); watch.observe(el); });
+})();
+
+/* light and dark, remembered on this device */
+(function () {
+  var btn = document.querySelector('[data-theme-btn]'), root = document.documentElement;
+  if (!btn) return;
+  var show = function () {
+    var on = root.getAttribute('data-theme') === 'dark';
+    btn.innerHTML = on ? '&#9728; Light' : '&#9790; Dark';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
+  btn.addEventListener('click', function () {
+    var on = root.getAttribute('data-theme') !== 'dark';
+    if (on) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    try { localStorage.setItem('tcgf-dark', on ? '1' : '0'); } catch (e) { }
+    show();
+  });
+  show();
 })();

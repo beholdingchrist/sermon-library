@@ -276,7 +276,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}</div>
+    <div class="toplinks"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button></div>
     <form class="mini-search" action="{root}index.html" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
     </form>
@@ -296,6 +296,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{{if(localStorage.getItem('tcgf-dark')==='1')document.documentElement.setAttribute('data-theme','dark')}}catch(e){{}}</script>
 <title>{esc(title)}</title>
 {meta_desc}
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -392,7 +393,7 @@ def build_all_series_page(cfg, series_list):
 
 def build_index_page(cfg, series_list):
     banner = f"""<div class="hero">
-  <div class="eyebrow">{esc(cfg['church_name'])}</div>
+  <div class="kicker">{esc(cfg['church_name'])}</div>
   <h1>{esc(cfg['site_title'])}</h1>
   {features.immerse_section()}
   <div class="searchbar">
@@ -402,16 +403,17 @@ def build_index_page(cfg, series_list):
   </form>
   <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
   </div>
-  {features.gospel_link("gospel-btn", "New here? Hear the good news")}
-  {features.steps_band()}
 </div>"""
     body = f"""<section id="results" hidden></section>
 <section id="browse">
   <div class="featurebar">{features.hero_feature(cfg, series_list, pretty_date, thumb_html)}</div>
+  <div class="actions"><a class="dark" href="#all-series">Explore all series &darr;</a>{features.gospel_link("", "New here? Hear the good news")}</div>
+  {features.steps_band()}
   {features.browse_strip()}
   {features.latest_section(series_list, pretty_date, thumb_html)}
+  {features.series_wall(series_list, thumb_html)}
 </section>"""
-    return page(cfg, cfg["site_title"], body, "./", banner=banner, topbar=False)
+    return page(cfg, cfg["site_title"], body, "./", banner=banner)
 
 
 def build_series_page(cfg, s):
@@ -494,18 +496,19 @@ def build_sermon_page(cfg, s, i, file_urls):
     sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>'
     crumbs = (f'<a href="../../../index.html">Library</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
               f'<span aria-current="page">{esc(m["title"])}</span>')
-    banner = f"""<div class="eyebrow">{esc(s['title'])}</div>
+    head = f"""<div class="lesson-head"><div class="eyebrow">{esc(s['title'])}</div>
 <h1>{esc(m['title'])}</h1>
-{'<div class="meta-banner">' + ml + '</div>' if ml else ''}"""
+{'<div class="meta-banner">' + ml + '</div>' if ml else ''}</div>"""
     lesson_path = f"s/{s['slug']}/{m['slug']}/"
-    body = f"""{desc}
+    body = f"""{head}
 {features.player(cfg, s, m)}
+{desc}
 <div class="tabs" role="tablist">{''.join(tabs)}<a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
 {features.bible_panel(m)}
 <div class="prevnext">{prev_link}{next_link}</div>"""
     return page(cfg, f"{m['title']} | {s['title']} | {cfg['site_title']}", body, "../../../",
-                desc=m["description"], banner=banner, crumbs=crumbs)
+                desc=m["description"], crumbs=crumbs)
 
 
 # --------------------------------------------------------------------------- build
