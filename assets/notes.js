@@ -120,3 +120,11 @@
   // the sign-in button is added a moment after the page loads
   setTimeout(where, 2500);
 })();
+
+/* "About this lesson" pop-up: a click elsewhere or Escape closes it */
+(function () {
+  var pop = document.querySelector('.about-pop');
+  if (!pop) return;
+  document.addEventListener('click', function (e) { if (pop.open && !pop.contains(e.target)) pop.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pop.open = false; });
+})();

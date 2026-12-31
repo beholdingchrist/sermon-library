@@ -528,14 +528,18 @@ def build_sermon_page(cfg, s, i, file_urls):
 <h1>{esc(m['title'])}</h1>
 {'<div class="meta-banner">' + ml + '</div>' if ml else ''}</div>"""
     lesson_path = f"s/{s['slug']}/{m['slug']}/"
+    # under the video: the layouts on the left, the description on the right (no Subsplash link here)
+    video = features.player(cfg, s, m).partition('<p class="player-link">')[0]
     about = ""
     if m.get("about"):
-        about = ('<section class="series-about"><h2>About this lesson</h2>'
-                 + "".join(f"<p>{esc(p)}</p>" for p in m["about"]) + "</section>")
+        about = ('<details class="about-pop"><summary>About this lesson</summary><div class="about-box">'
+                 + "".join(f"<p>{esc(p)}</p>" for p in m["about"]) + "</div></details>")
+    under = (f'<div class="under-video">{classes.layout_switch(s, i + 1, "../../../")}'
+             f'<div class="about-side">{about}</div></div>')
     body = f"""{head}
-{features.player(cfg, s, m)}
-{desc}{about}
-{classes.layout_switch(s, i + 1, "../../../")}
+{video}
+{under}
+{desc}
 <div class="tabs" role="tablist">{''.join(tabs)}<a href="#my-notes" role="tab" data-tab="my-notes">My Notes</a><a href="#bible" role="tab" data-tab="bible">Bible (KJV)</a>{features.share_button(cfg, lesson_path, f"{m['title']} | {s['title']}", "share-tab")}</div>
 {''.join(panels)}
 <section class="panel notes" id="panel-my-notes" data-panel="my-notes" hidden>{classes.notes_box(s, m)}</section>
