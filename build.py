@@ -100,13 +100,7 @@ def load_json(path):
 
 
 def pretty_date(s):
-    if not s:
-        return ""
-    try:
-        d = datetime.strptime(s, "%Y-%m-%d")
-        return f"{d.strftime('%B')} {d.day}, {d.year}"
-    except ValueError:
-        return s
+    return ""   # the site shows no dates; lessons are still ordered by them
 
 
 def classify(stem, ext):
@@ -303,7 +297,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", not
     <div class="toplinks"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Beholding Christ Academy</a><a href="{root}bible/">Bible Reader</a><button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
     <nav class="sublinks" aria-label="Study on Your Own"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}</nav>
     <form class="mini-search" action="{root}study/" method="get" role="search">
-      <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the Study Center">
+      <input type="search" name="q" placeholder="Search lessons &amp; documents" aria-label="Search the Study Center">
     </form>
   </div>"""
     # The navigation path gets its own full-width strip, apart from the title block below it.
@@ -340,7 +334,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", not
 {body}
 </main>
 {features.gospel_box(cfg)}
-{classes.privacy_link(root)}{classes.firebase_tags(root)}<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
+{classes.footer(cfg, root)}{classes.firebase_tags(root)}<script src="{root}assets/app.js?v={ver["app.js"]}"></script>
 {pad_js}</body>
 </html>
 """
@@ -384,7 +378,7 @@ def series_grid(series_list, root):
     {thumb_html(s, root)}
     <div class="card-body">
       <h3>{esc(s['title'])}</h3>
-      <p class="count">{n} sermon{'s' if n != 1 else ''}</p>
+      <p class="count">{n} lesson{'s' if n != 1 else ''}</p>
       {desc}
       <div class="badges">{badges}</div>
     </div>
@@ -424,7 +418,7 @@ def build_index_page(cfg, series_list):
   <div class="searchbar">
   <form id="search-form" role="search" action="index.html" method="get">
     <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the Study Center"
-           placeholder="Search by sermon, series, verse, or any phrase&hellip;">
+           placeholder="Search by lesson, series, verse, or any phrase&hellip;">
   </form>
   <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
   </div>
@@ -448,7 +442,7 @@ def build_series_page(cfg, s):
             f'<a class="chip" href="{m["slug"]}/#{d["slug"]}">{esc(d["label"])}</a>' for d in m["docs"])
         if m.get("blocks"):
             chips = f'<a class="chip" href="{m["slug"]}/#read">Read</a>' + chips
-        ml = meta_line(m)
+        ml = " &middot; ".join(esc(b) for b in (m["scripture"], m["speaker"]) if b)   # no dates in the list
         rows.append(f"""<li>
   <span class="num">{k:02d}</span>
   <div class="row-main"><a class="row-title" href="{m['slug']}/">{esc(m['title'])}</a>
@@ -456,25 +450,21 @@ def build_series_page(cfg, s):
   <div class="chips">{chips}</div>
 </li>""")
     n = len(s["sermons"])
-    desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
-    sub = (f'<a class="btn" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">Watch on Subsplash &#8599;</a>'
-           if s.get("subsplash") else "")
     crumbs = (f'<a href="../../study/">Study on Your Own</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               f'<span aria-current="page">{esc(s["title"])}</span>')
+    # "More series" only means no category yet, so it is not shown
+    tag = f"{esc(s['category'])} &middot; " if s["category"] != "More series" else ""
+    words = s["about"] or ([s["description"]] if s["description"] else [])
+    about = ('<div class="series-intro">' + "".join(f"<p>{esc(p)}</p>" for p in words) + "</div>") if words else ""
     banner = f"""<div class="series-head">
   <div class="txt">
-    <div class="eyebrow">{esc(s['category'])} &middot; {n} sermon{'s' if n != 1 else ''}</div>
+    <div class="eyebrow">{tag}{n} lesson{'s' if n != 1 else ''}</div>
     <h1>{esc(s['title'])}</h1>
-    {desc}
-    {sub}
+    {about}
   </div>
   {thumb_html(s, '../../')}
 </div>"""
-    about = ""
-    if s["about"]:
-        about = ('<section class="series-about"><h2>About this series</h2>'
-                 + "".join(f"<p>{esc(p)}</p>" for p in s["about"]) + "</section>\n")
-    body = f"""{about}<ul class="rows">
+    body = f"""<ul class="rows">
 {chr(10).join(rows)}
 </ul>"""
     return page(cfg, f"{s['title']} | {cfg['site_title']}", body, "../../", desc=s["description"] or " ".join(s["about"][:1]), banner=banner,
@@ -493,8 +483,6 @@ def build_sermon_page(cfg, s, i, file_urls):
         url = file_urls[id(d)]
         dl_name = f"{s['title']} - {m['title']} - {d['label']}{d['ext']}"
         tabs.append(f'<a href="#{d["slug"]}" role="tab" data-tab="{d["slug"]}">{esc(d["label"])}</a>')
-        sub_btn = (f'<a class="btn ghost" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">'
-                   f'Watch this series on Subsplash &#8599;</a>') if s.get("subsplash") else ""
         if d["viewable"]:
             viewer = f'<div class="viewer" data-src="../../../{url}"></div>'
             open_btn = f'<a class="btn" href="../../../{url}" target="_blank" rel="noopener">Open full screen</a>'
@@ -509,7 +497,7 @@ def build_sermon_page(cfg, s, i, file_urls):
                       'Use the download button.</div>')
             open_btn = find = ""
         panels.append(f"""<section class="panel" id="panel-{d['slug']}" data-panel="{d['slug']}" hidden>
-  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a>{sub_btn}{find}</div>
+  <div class="toolbar">{open_btn}<a class="btn ghost" href="../../../{url}" download="{esc(dl_name)}">Download</a>{find}</div>
   {layout}
   <p class="nopdf" hidden>Your device can't show PDFs inside the page. Use <strong>Open full screen</strong> or <strong>Download</strong> above.</p>
 </section>""")
@@ -643,6 +631,9 @@ def main():
                     texts[id(m)] = texts.get(id(m), "") + " " + full
                     if d["type"] == "transcript" and d["slug"] == "transcript":
                         m["blocks"] = features.read_blocks(d["path"], file_hash(d["path"]))
+                        # leave the date off the transcript's title lines (the speaker's words are not touched)
+                        m["blocks"] = [(k, re.sub(r"\s*\u00b7\s*((Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, )?(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d", "", t) if n < 4 else t)
+                                       for n, (k, t) in enumerate(m["blocks"] or [])]
                     if pages and len(full) < 40 * max(1, len(pages)) // 4:
                         unreadable.append(f"{s['title']} / {m['title']} / {d['label']}")
                     add_doc(sidx, d["type"], d["label"], "", full)

@@ -56,3 +56,12 @@ html[data-theme="dark"] .about-box{background:#0e1d2c;color:#eef5f7}
 .about-side{position:static}
 .about-box{left:50%;right:auto;transform:translateX(-50%);width:min(880px,calc(100vw - 32px));max-height:440px;padding:20px 28px}
 .about-box p{font-size:.92rem}
+/* a slimmer set of editing tools */
+.notes .notes-tools{gap:6px}
+.notes .notes-tools button{font-size:.76rem;padding:4px 11px}
+.notes .notes-tools span{font-size:.76rem}
+.notes .notes-bar{gap:1px;margin-top:6px;padding:2px 3px;border-radius:9px}
+.notes .notes-bar button,.notes .notes-bar select{font-size:.74rem;min-width:24px;height:25px;padding:0 5px;border-radius:6px}
+.notes .notes-bar i.sep{height:14px;margin:0 2px}
+.notes .note-text{margin-top:6px}
+@media(pointer:coarse){.notes .notes-bar button,.notes .notes-bar select{min-width:30px;height:31px}}

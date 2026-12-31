@@ -171,7 +171,7 @@ def player(cfg, s, m):
     embed = f"https://subsplash.com/u/-{media['app_key']}/media/embed/d/{code}"
     return (f'<div class="player-slot"><div class="player"><button type="button" class="player-close" hidden '
             f'aria-label="Close the small player">&times;</button>'
-            f'<iframe src="{embed}" title="Watch or listen: {esc(m["title"])}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div></div>'
+            f'<iframe src="{embed}" title="Watch or listen: {esc(m["title"])}" scrolling="no" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div></div>'
             f'<p class="player-link"><a href="{media["base"]}d/{code}" target="_blank" rel="noopener">Open this lesson on Subsplash &#8599;</a></p>')
 
 
@@ -204,7 +204,7 @@ def hero_feature(cfg, series_list, pretty_date, thumb_html):
              if player(cfg, s, m) else "")
     return (f'<div class="feature"><div class="feature-text"><div class="eyebrow">Latest lesson</div>'
             f'<h2><a href="{base}">{esc(m["title"])}</a></h2>'
-            f'<p class="feature-meta">{esc(s["title"])} <span aria-hidden="true">|</span> {esc(pretty_date(m["date"]))}</p>'
+            f'<p class="feature-meta">{esc(s["title"])}</p>'
             f'<div class="pills"><a class="pill" href="{base}">Read the lesson</a>{watch}</div></div>'
             f'<a class="feature-art" href="{base}" tabindex="-1" aria-hidden="true">{thumb_html(s, "./")}</a></div>')
 
@@ -223,7 +223,7 @@ def latest_section(series_list, pretty_date, thumb_html):
     for s, m in _dated(series_list)[1:5]:
         cards.append(f'<a class="tile" href="s/{s["slug"]}/{m["slug"]}/">{thumb_html(s, "./")}'
                      f'<span class="tile-body"><span class="eyebrow">{esc(s["title"])}</span>'
-                     f'<strong>{esc(m["title"])}</strong><span class="meta">{esc(pretty_date(m["date"]))}</span></span></a>')
+                     f'<strong>{esc(m["title"])}</strong></span></a>')
     return (f'<div class="band tinted">{_band_head("Listen and read", "Latest lessons", "series/", "Browse all series")}'
             f'<div class="tiles latest">{"".join(cards)}</div></div>') if cards else ""
 
@@ -403,7 +403,7 @@ def write_pages(cfg, series_list, texts, out, page, pretty_date):
              _banner("Topic", t["title"], t["blurb"]),
              _crumbs("../../", ("Topics", "../"), (t["title"], "")))
         cards.append(f'<a class="tile" href="{slug}/"><strong>{esc(t["title"])}</strong><p>{esc(t["blurb"])}</p>'
-                     f'<span class="eyebrow">{min(len(hits), 30)} lessons</span></a>')
+                     f'<span class="eyebrow">{min(len(hits), 30)} lesson{"s" if len(hits) != 1 else ""}</span></a>')
     emit("topics", "Topics", f'<div class="tiles topics">{"".join(cards)}</div>', "../",
          _banner("Study on Your Own", "Browse by topic", "Lessons on one subject, gathered from every series."),
          _crumbs("../", ("Topics", "")))

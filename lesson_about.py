@@ -5,6 +5,7 @@ In each document a lesson starts with a heading ending "| Lesson N"; the descrip
 text under it, up to the "Lesson N in the ... series" line, the church links or CHAPTERS."""
 import html
 import io
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -76,16 +77,35 @@ def load():
     return found
 
 
+def _plain():
+    """Reword descriptions so they only say what is taught. about-rewrites.json holds hand-written sentences;
+    anything new that still names the teacher gets the name taken out."""
+    try:
+        known = json.loads((FOLDER.parent / "about-rewrites.json").read_text(encoding="utf-8-sig"))["sentences"]
+    except (OSError, ValueError, KeyError):
+        known = {}
+
+    def one(s):
+        if s in known:
+            return known[s]
+        s = re.sub(r"^In this (\w+ )?(lesson|sermon|message)( (of|from) [^,]+)?, ", "", s)
+        s = re.sub(r"\b(Pastor Josh( Strelecki)?|Josh Strelecki|the pastor|Josh)\b", "the lesson", s)
+        return s[:1].upper() + s[1:]
+
+    return lambda paragraph: " ".join(one(s) for s in re.split(r"(?<=[.?!])\s+", paragraph))
+
+
 def apply(series_list):
     found = load()
     used = set()
+    plain = _plain()
     for s in series_list:
         for m in s["sermons"]:
             num = re.search(r"Lesson (\d+)", m["title"])
             key = (_key(s["title"]), int(num[1])) if num else None
             if key not in found:
                 key = ("title", _key(re.sub(r"^Lesson \d+:?\s*", "", m["title"])))
-            m["about"] = found.get(key, [])
+            m["about"] = [plain(p) for p in found.get(key, [])]
             if m["about"]:
                 used.add(key)
     if found:

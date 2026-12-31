@@ -57,10 +57,18 @@ def firebase_tags(root):
             f'<script type="module" src="{root}assets/analytics.js"></script>\n')
 
 
-def privacy_link(root):
-    if not _settings().get("firebase"):
-        return ""
-    return f'<p style="text-align:center;font-size:.8rem;margin:0 0 18px"><a href="{root}privacy/">Privacy</a></p>\n'
+def footer(cfg, root):
+    """The footer under every browsing page; it sets the site apart from the church website's own footer."""
+    privacy = f'<a href="{root}privacy/">Privacy</a>' if _settings().get("firebase") else ""
+    def nav(label, links):
+        items = "".join(f'<a href="{root}{u}">{t}</a>' for u, t in links)
+        return f'<nav aria-label="{label}"><b>{label}</b>{items}'
+    return (f'<footer class="sitefoot"><div class="band-foot"><div class="in"><div><p class="name">{esc(cfg["site_title"])}</p>'
+            '<p>Immerse yourself in the study of God&#8217;s Word.</p></div>'
+            + nav("Study", [("study/", "Study on Your Own"), ("classes/", "Beholding Christ Academy"), ("bible/", "Bible Reader")]) + '</nav>'
+            + nav("Browse", [("series/", "Series"), ("scripture/", "Scripture"), ("topics/", "Topics")])
+            + features.gospel_link("", "The Gospel") + '</nav></div>'
+            f'<div class="base"><span>Twin Cities Grace Fellowship</span>{privacy}</div></div></footer>\n')
 
 
 def _icon(d):
@@ -107,6 +115,28 @@ def layout_switch(series, number, root):
                                  ("right", "Video beside two stacked panels")))
     return (f'<div class="study-layout" role="group" aria-label="Layout"><span>Layout</span>'
             f'<a class="on" aria-current="true" title="Page" aria-label="Page">{_icon(ICONS["page"])}</a>{links}</div>')
+
+
+def _summaries():
+    try:
+        return json.loads((ROOT / "summaries.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _opening(paragraphs):
+    """The first sentence or two of a description."""
+    if not paragraphs:
+        return ""
+    parts = re.split(r'(?<=[.?!])\s+(?=[A-Z"\u201c])', paragraphs[0].strip())
+    two = " ".join(parts[:2])
+    return two if len(two) <= 260 else parts[0]
+
+
+def _share(cfg, path, title, label, cls=""):
+    url = cfg["base_url"].rstrip("/") + "/" + path
+    style = f' class="{cls}"' if cls else ""
+    return f'<button type="button"{style} data-share="{esc(url)}" data-title="{esc(title)}">{label}</button>'
 
 
 def notes_box(series, lesson):
@@ -172,6 +202,8 @@ def _class_page(cfg, ver, s, pretty_date, note):
     root = "../../"
     blocks, n = [], 0
     mods = modules(s["sermons"])
+    words = _summaries()
+    insight = words.get("series", {}).get(s["title"]) or _opening(s.get("about"))
     for i, (name, lessons) in enumerate(mods, 1):
         rows = []
         first = n + 1
@@ -179,13 +211,18 @@ def _class_page(cfg, ver, s, pretty_date, note):
             n += 1
             kinds = ["Video"] if _video(cfg, s, m) else []
             kinds += [d["label"] for d in m["docs"]]
+            brief = words.get("lessons", {}).get(f'{s["slug"]}/{m["slug"]}') or _opening(m.get("about"))
+            brief = f'<span class="brief">{esc(brief)}</span>' if brief else ""
             rows.append(f'<li data-lesson="{m["slug"]}"><i class="dot" aria-hidden="true"></i><a href="{n}/">'
                         f'<span class="kicker">Lesson {n}</span><strong>{esc(_name(m["title"])[1])}</strong>'
-                        f'<span class="meta">{esc(DOT.join(x for x in (pretty_date(m["date"]), ", ".join(kinds)) if x))}</span></a></li>')
+                        f'{brief}<span class="meta">{esc(", ".join(kinds))}</span></a></li>')
         span = f"Lesson {first}" if first == n else f"Lessons {first}\u2013{n}"
         head = f"Module {i} \u00b7 {span}" if len(mods) > 1 else span
+        lead = ""
+        if len(mods) == 1:  # one plain list: head it with the series and what it is about
+            name, lead = s["title"], f'<p class="insight">{esc(insight)}</p>' if insight else ""
         blocks.append(f'<details class="module" open><summary><span class="ring" data-ring>0/{len(lessons)}</span>'
-                      f'<span><span class="kicker">{head}</span><h2>{esc(name)}</h2></span></summary>'
+                      f'<span><span class="kicker">{head}</span><h2>{esc(name)}</h2>{lead}</span></summary>'
                       f'<ol>{"".join(rows)}</ol></details>')
     speakers = sorted({m["speaker"] for m in s["sermons"] if m["speaker"]})
     count = f"{n} lessons" + (f" \u00b7 {len(mods)} modules" if len(mods) > 1 else "")
@@ -199,13 +236,13 @@ def _class_page(cfg, ver, s, pretty_date, note):
     {''.join(f'<p class="about">{esc(p)}</p>' for p in about if p)}
     <p class="count">{count}</p>
     <p class="progress-label" data-progress>Not started</p><div class="bar"><i data-bar></i></div>
-    <p><a class="btn dark" href="1/" data-begin>&#9654; Begin class</a></p>
+    <p class="start"><a class="btn dark" href="1/" data-begin>&#9654; Begin class</a> {_share(cfg, "classes/" + s["slug"] + "/", s["title"] + " | Beholding Christ Academy", "Share class", "btn")}</p>
   </div>
   {_art(s, root)}
 </section>
 {''.join(blocks)}
-<p class="foot"><a href="{root}privacy/">Privacy</a></p>
-</main>"""
+</main>
+{footer(cfg, root)}"""
     return _shell(cfg, ver, f"{s['title']} | Beholding Christ Academy | {cfg['site_title']}", body, root, "catalog")
 
 
@@ -225,8 +262,8 @@ def _catalog(cfg, ver, chosen):
 <input class="find-class" type="search" data-find-class placeholder="Search classes by name or lesson title" aria-label="Search classes"></section>
 <div class="cards">{cards}</div>
 <p class="none" data-none hidden>No class matches that.</p>
-<p class="foot"><a href="{root}privacy/">Privacy</a></p>
-</main>"""
+</main>
+{footer(cfg, root)}"""
     return _shell(cfg, ver, f"Beholding Christ Academy | {cfg['site_title']}", body, root, "catalog")
 
 
@@ -290,7 +327,7 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     listing = "".join(
         f'<li data-lesson="{x["slug"]}"{" class=here" if k == num else ""}><i class="dot"></i><a href="../{k}/">{k}. {esc(_name(x["title"])[1])}</a></li>'
         for k, x in enumerate(s["sermons"], 1))
-    screen = (f'<iframe src="{video}" data-src="{video}" title="{esc(m["title"])}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+    screen = (f'<iframe src="{video}" data-src="{video}" title="{esc(m["title"])}" scrolling="no" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>'
               if video else f'<div class="novideo">{_art(s, root)}<p>No video for this lesson yet.</p></div>')
     prev = f'<a class="btn" href="../{num - 1}/">&larr; Previous</a>' if i else '<span></span>'
     nxt = f'<a class="btn dark" href="../{num + 1}/" data-done>Next lesson &rarr;</a>' if num < total else '<a class="btn dark" href="../" data-done>Finish class</a>'
@@ -307,18 +344,20 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
         drawer = (f'<aside class="drawer" aria-label="Downloads" hidden><div class="drawer-head"><h2>Downloads</h2>'
                   f'<button type="button" class="round" data-close aria-label="Close">{_icon(ICONS["close"])}</button></div>'
                   f'<ul>{"".join(files)}</ul></aside>')
+    share_lesson = _share(cfg, f"classes/{s['slug']}/{num}/", f"{name} | {s['title']}", "Share this lesson")
+    share_class = _share(cfg, f"classes/{s['slug']}/", f"{s['title']} | Beholding Christ Academy", "Share this class")
     body = f"""<header class="bar-top">
   <a class="round" href="../" aria-label="Back to the class">{_icon(ICONS["back"])}</a>
   <details class="pick"><summary><span class="kicker">Beholding Christ Academy &middot; {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
-  <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu"><button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Study Center home</a></div></details>
+  <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu">{share_lesson}{share_class}<button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Study Center home</a></div></details>
   <div class="layout" role="group" aria-label="Layout">{switch}</div>
   <div class="tabs">{''.join(tabs)}{dl_button}</div>
   <span data-account></span>
 </header>
 <main class="stage-wrap" data-class="{s['slug']}" data-lesson="{m['slug']}">
-  <section class="screen">{screen}
+  <section class="screen"><div class="pn top">{prev}{nxt}</div>{screen}
     <div class="under"><h1>{esc(name)}</h1><p class="meta">{esc(DOT.join(x for x in (s["title"], pretty_date(m["date"]), m["speaker"]) if x))}</p>
-    <div class="pn">{prev}{nxt}</div>{about}</div>
+    {about}</div>
   </section>
   <div class="grip" aria-hidden="true"></div>
   <div class="mid" hidden></div>
@@ -346,7 +385,8 @@ general, such as the kind of device and the rough location.</p>
 <h2>Your choices</h2>
 <p>We do not sell or rent your information. To delete your account and saved progress, sign in, open your account and choose
 <strong>Delete account</strong>, or contact us through {church}.</p>
-</main>"""
+</main>
+{footer(cfg, root)}"""
     return _shell(cfg, ver, f"Privacy | {cfg['site_title']}", body, root, "plain")
 
 

@@ -22,7 +22,7 @@ def _latest(series_list, pretty_date):
     cards = []
     for s, m in features._dated(series_list)[:4]:
         cards.append(f'<a class="card" href="s/{s["slug"]}/{m["slug"]}/">{classes._art(s, "./")}'
-                     f'<span class="kicker">{esc(s["title"])}</span><h3>{esc(m["title"])}</h3><p>{esc(pretty_date(m["date"]))}</p></a>')
+                     f'<span class="kicker">{esc(s["title"])}</span><h3>{esc(m["title"])}</h3></a>')
     return "".join(cards)
 
 
@@ -30,7 +30,7 @@ def _home(cfg, ver, series_list, chosen, pretty_date):
     root = "./"
     verse = json.loads((ROOT / "assets" / "kjv" / "2timothy.json").read_text(encoding="utf-8"))[2][15]
     class_art = "".join(f'<a href="{root}classes/{s["slug"]}/">{classes._art(s, root)}<strong>{esc(s["title"])}</strong>'
-                        f'<span>{len(s["sermons"])} lessons</span></a>' for s in chosen[:3])
+                        f'<span>{len(s["sermons"])} lesson{"s" if len(s["sermons"]) != 1 else ""}</span></a>' for s in chosen[:3])
     three = [("study", "study/", "Study on Your Own", "Search and read every lesson, with its notes, slides and study guide."),
              ("class", "classes/", "Beholding Christ Academy", "Work through a series one lesson at a time and keep your place."),
              ("bible", "bible/", "Bible Reader", "Read the King James Bible and find the lessons that teach each chapter.")]
@@ -51,7 +51,7 @@ def _home(cfg, ver, series_list, chosen, pretty_date):
 <section class="panel-home tint">
   <h2>Study on Your Own</h2>
   <p>Look up a passage, a subject or a phrase across every lesson.</p>
-  <form action="{root}study/" method="get" role="search"><input type="search" name="q" placeholder="Search by sermon, series, verse or phrase" aria-label="Search the Study Center"><button class="btn dark">Search</button></form>
+  <form action="{root}study/" method="get" role="search"><input type="search" name="q" placeholder="Search by lesson, series, verse or phrase" aria-label="Search the Study Center"><button class="btn dark">Search</button></form>
   <p class="links"><a href="{root}series/">Browse by series</a><a href="{root}scripture/">Browse by Scripture</a><a href="{root}topics/">Browse by topic</a></p>
 </section>
 <section class="panel-home sea">
@@ -69,7 +69,7 @@ def _home(cfg, ver, series_list, chosen, pretty_date):
   <h2 class="center">Latest Lessons</h2>
   <div class="latest4">{_latest(series_list, pretty_date)}</div>
 </section>
-<p class="foot"><a href="{root}privacy/">Privacy</a></p>"""
+{classes.footer(cfg, root)}"""
     return classes._shell(cfg, ver, cfg["site_title"], body, root, "home")
 
 

@@ -427,13 +427,15 @@
   }
   if (asked && /^(split|stack|three|right)$/.test(asked)) { put('tcgf-layout', asked); query.delete('layout'); history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '')); }
   setLayout(wide.matches ? get('tcgf-layout', 'split') : 'split', false);
-  show(get('tcgf-class-tab', ''));
+  show('');   // every lesson opens on its first tab, the slides
 })();
 
 /* height for the church website's frame */
 (function () {
   if (window.parent === window) return;
   var b = document.body, full = /(^| )(lesson|reader-page)( |$)/.test(b.className);
+  // a new page inside the church website should open at its top, not where the last one was scrolled
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin) window.parent.postMessage({ type: 'tcgf-library-top' }, '*'); } catch (e) {}
   function send() {
     var h = full ? 900 : Math.ceil(b.getBoundingClientRect().height + 40);
     window.parent.postMessage({ type: 'tcgf-library-height', height: h }, '*');
@@ -441,4 +443,32 @@
   if (!full && 'ResizeObserver' in window) new ResizeObserver(send).observe(b);
   window.addEventListener('load', send);
   send();
+})();
+
+/* Share a class or lesson: the phone's share sheet, or copy the link and show it */
+(function () {
+  function show(url, copied) {
+    var box = document.querySelector('.share-box');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'share-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Share link');
+      box.innerHTML = '<p aria-live="polite"></p><input readonly aria-label="Link"><button type="button" class="btn">Close</button>';
+      document.body.appendChild(box);
+      box.querySelector('button').addEventListener('click', function () { box.hidden = true; });
+    }
+    box.hidden = false;
+    box.querySelector('p').textContent = copied ? 'Link copied' : 'Copy this link';
+    var input = box.querySelector('input'); input.value = url; input.focus(); input.select();
+    if (!copied) try { if (document.execCommand('copy')) box.querySelector('p').textContent = 'Link copied'; } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var open = document.querySelector('.share-box');
+    if (open && !open.contains(e.target)) open.hidden = true;
+    var b = e.target.closest && e.target.closest('[data-share]');
+    if (!b) return;
+    var url = b.getAttribute('data-share'), more = b.closest('details');
+    if (more) more.open = false;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { navigator.share({ title: b.getAttribute('data-title'), url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { show(url, true); }, function () { show(url, false); });
+    else show(url, false);
+  });
 })();

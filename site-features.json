@@ -2,32 +2,42 @@
   "_help": "topics: a lesson appears under a topic when its documents use these words often enough.",
   "topics": [
     {
-      "title": "Grace",
-      "blurb": "What God freely gives, and how it teaches us to live.",
+      "title": "Adam and Christ",
+      "blurb": "The first man, the second man and what each brought.",
       "terms": [
-        "grace",
-        "gracious"
+        "adam",
+        "second man",
+        "last adam"
       ]
     },
     {
-      "title": "Union in Christ",
-      "blurb": "Our identity and standing in Christ.",
+      "title": "Angels",
+      "blurb": "The unseen beings Scripture describes.",
       "terms": [
-        "in christ",
-        "in him",
-        "identity",
-        "union"
+        "angel",
+        "angels",
+        "principalities",
+        "cherubim"
       ]
     },
     {
-      "title": "Salvation and Justification",
-      "blurb": "Redemption, forgiveness and being declared righteous.",
+      "title": "Baptism",
+      "blurb": "The one baptism and water baptism.",
       "terms": [
-        "justified",
-        "justification",
-        "salvation",
-        "redemption",
-        "propitiation"
+        "baptism",
+        "baptized",
+        "baptize"
+      ]
+    },
+    {
+      "title": "Church Leadership",
+      "blurb": "Bishops, deacons and shepherding.",
+      "terms": [
+        "bishop",
+        "deacon",
+        "elders",
+        "pastor",
+        "shepherd"
       ]
     },
     {
@@ -42,6 +52,237 @@
       ]
     },
     {
+      "title": "Covenants",
+      "blurb": "God's promises to Abraham, David and Israel.",
+      "terms": [
+        "covenant",
+        "covenants",
+        "abraham",
+        "davidic"
+      ]
+    },
+    {
+      "title": "Creation",
+      "blurb": "God as Creator and man made in His image.",
+      "terms": [
+        "creation",
+        "created",
+        "creator",
+        "image of god"
+      ]
+    },
+    {
+      "title": "The Cross",
+      "blurb": "What Christ accomplished by His death.",
+      "terms": [
+        "cross",
+        "crucified",
+        "blood of christ",
+        "his death",
+        "sacrifice"
+      ]
+    },
+    {
+      "title": "Death and Eternal Life",
+      "blurb": "What Scripture says about death and life after it.",
+      "terms": [
+        "death",
+        "die",
+        "grave",
+        "mortality"
+      ]
+    },
+    {
+      "title": "Eternal Security",
+      "blurb": "Sealed, kept and complete in Christ.",
+      "terms": [
+        "sealed",
+        "eternal security",
+        "eternal life",
+        "complete in him",
+        "accepted in the beloved"
+      ]
+    },
+    {
+      "title": "Faith",
+      "blurb": "Believing God and walking by faith.",
+      "terms": [
+        "faith",
+        "believe",
+        "believing",
+        "trust"
+      ]
+    },
+    {
+      "title": "Family and Home",
+      "blurb": "Marriage, parenting and the home.",
+      "terms": [
+        "husband",
+        "wife",
+        "children",
+        "marriage",
+        "parents",
+        "family"
+      ]
+    },
+    {
+      "title": "The Flesh and the Spirit",
+      "blurb": "The inner conflict and the renewed mind.",
+      "terms": [
+        "the flesh",
+        "old man",
+        "new man",
+        "inward man",
+        "renewing"
+      ]
+    },
+    {
+      "title": "Forgiveness",
+      "blurb": "Forgiven by God and forgiving one another.",
+      "terms": [
+        "forgive",
+        "forgiven",
+        "forgiveness",
+        "forgiving"
+      ]
+    },
+    {
+      "title": "Giving",
+      "blurb": "Cheerful giving and stewardship.",
+      "terms": [
+        "giving",
+        "give cheerfully",
+        "liberality",
+        "tithe"
+      ]
+    },
+    {
+      "title": "Glory and Glorification",
+      "blurb": "The glory of God and the glory we will share.",
+      "terms": [
+        "glorification",
+        "glorified",
+        "glory"
+      ]
+    },
+    {
+      "title": "God the Father",
+      "blurb": "The character and works of God our Father.",
+      "terms": [
+        "god the father",
+        "our father",
+        "sovereign",
+        "sovereignty"
+      ]
+    },
+    {
+      "title": "The Gospel",
+      "blurb": "The good news of Christ and how it saves.",
+      "terms": [
+        "gospel",
+        "good news"
+      ]
+    },
+    {
+      "title": "Grace",
+      "blurb": "What God freely gives, and how it teaches us to live.",
+      "terms": [
+        "grace",
+        "gracious"
+      ]
+    },
+    {
+      "title": "Heaven and Eternity",
+      "blurb": "The heavenly places and the ages to come.",
+      "terms": [
+        "heavenly places",
+        "heaven",
+        "eternity",
+        "eternal weight"
+      ]
+    },
+    {
+      "title": "The Holy Spirit",
+      "blurb": "The Spirit's work in and through the believer.",
+      "terms": [
+        "holy spirit",
+        "holy ghost",
+        "spirit of god",
+        "indwelling"
+      ]
+    },
+    {
+      "title": "Hope",
+      "blurb": "The confident expectation we have in Christ.",
+      "terms": [
+        "hope",
+        "blessed hope"
+      ]
+    },
+    {
+      "title": "Israel and the Gentiles",
+      "blurb": "God's dealings with the nation and the nations.",
+      "terms": [
+        "gentiles",
+        "israel",
+        "circumcision",
+        "uncircumcision"
+      ]
+    },
+    {
+      "title": "Judgment and Wrath",
+      "blurb": "God's justice, wrath and the judgment seat.",
+      "terms": [
+        "judgment",
+        "wrath",
+        "judgment seat",
+        "condemnation"
+      ]
+    },
+    {
+      "title": "Law and Grace",
+      "blurb": "What the law was for and life under grace.",
+      "terms": [
+        "the law",
+        "under grace",
+        "under the law",
+        "commandments"
+      ]
+    },
+    {
+      "title": "Love and Charity",
+      "blurb": "Christ's love for us and charity toward one another.",
+      "terms": [
+        "charity",
+        "love of christ",
+        "love one another",
+        "loved us",
+        "love of god"
+      ]
+    },
+    {
+      "title": "Marriage",
+      "blurb": "God's design for husband and wife.",
+      "terms": [
+        "marriage",
+        "husband",
+        "husbands",
+        "wives",
+        "married"
+      ]
+    },
+    {
+      "title": "Ministry and Service",
+      "blurb": "Serving Christ as ministers and stewards.",
+      "terms": [
+        "ministry",
+        "minister",
+        "ministers",
+        "steward",
+        "servant"
+      ]
+    },
+    {
       "title": "The Mystery and Right Division",
       "blurb": "The revelation given to Paul and rightly dividing the word of truth.",
       "terms": [
@@ -52,14 +293,32 @@
       ]
     },
     {
-      "title": "Prophecy and the Kingdom",
-      "blurb": "Israel, the prophets and the kingdom to come.",
+      "title": "Parenting and Children",
+      "blurb": "Bringing up children in the nurture of the Lord.",
       "terms": [
-        "prophecy",
-        "prophets",
-        "kingdom",
-        "israel",
-        "covenant"
+        "parents",
+        "children",
+        "parenting",
+        "nurture"
+      ]
+    },
+    {
+      "title": "Paul's Apostleship",
+      "blurb": "The apostle to the Gentiles and his message.",
+      "terms": [
+        "apostleship",
+        "apostle paul",
+        "apostle of the gentiles",
+        "pauline"
+      ]
+    },
+    {
+      "title": "Peace",
+      "blurb": "Peace with God and the peace of God.",
+      "terms": [
+        "peace",
+        "peacemaker",
+        "reconciled"
       ]
     },
     {
@@ -74,15 +333,225 @@
       ]
     },
     {
-      "title": "Family and Home",
-      "blurb": "Marriage, parenting and the home.",
+      "title": "Prayer",
+      "blurb": "Coming to God with our requests and thanksgiving.",
       "terms": [
-        "husband",
-        "wife",
-        "children",
-        "marriage",
-        "parents",
-        "family"
+        "prayer",
+        "pray",
+        "praying",
+        "supplication"
+      ]
+    },
+    {
+      "title": "Prophecy and the Kingdom",
+      "blurb": "Israel, the prophets and the kingdom to come.",
+      "terms": [
+        "prophecy",
+        "prophets",
+        "kingdom",
+        "israel",
+        "covenant"
+      ]
+    },
+    {
+      "title": "Reconciliation",
+      "blurb": "Brought near to God who were once far off.",
+      "terms": [
+        "reconciliation",
+        "reconciled",
+        "reconciling",
+        "alienated"
+      ]
+    },
+    {
+      "title": "Redemption",
+      "blurb": "Bought back and set free in Christ.",
+      "terms": [
+        "redemption",
+        "redeemed",
+        "redeemer",
+        "ransom"
+      ]
+    },
+    {
+      "title": "The Renewed Mind",
+      "blurb": "Thinking with the mind of Christ.",
+      "terms": [
+        "mind of christ",
+        "renewed mind",
+        "your mind",
+        "our minds",
+        "thinking"
+      ]
+    },
+    {
+      "title": "Resurrection",
+      "blurb": "Christ risen and our resurrection to come.",
+      "terms": [
+        "resurrection",
+        "risen",
+        "rose again",
+        "raised from the dead"
+      ]
+    },
+    {
+      "title": "The Return of Christ",
+      "blurb": "The catching away and His coming again.",
+      "terms": [
+        "rapture",
+        "his coming",
+        "second coming",
+        "catching away",
+        "appearing"
+      ]
+    },
+    {
+      "title": "Righteousness",
+      "blurb": "The righteousness of God given by faith.",
+      "terms": [
+        "righteousness",
+        "righteous",
+        "imputed"
+      ]
+    },
+    {
+      "title": "Salvation and Justification",
+      "blurb": "Redemption, forgiveness and being declared righteous.",
+      "terms": [
+        "justified",
+        "justification",
+        "salvation",
+        "redemption",
+        "propitiation"
+      ]
+    },
+    {
+      "title": "Sanctification and Holiness",
+      "blurb": "Set apart to God and living like it.",
+      "terms": [
+        "sanctification",
+        "sanctified",
+        "sanctify",
+        "holiness",
+        "holy"
+      ]
+    },
+    {
+      "title": "Sin and the Fall",
+      "blurb": "What happened in Adam and what sin does.",
+      "terms": [
+        "sin",
+        "sins",
+        "sinner",
+        "transgression",
+        "fall of man"
+      ]
+    },
+    {
+      "title": "Sound Doctrine",
+      "blurb": "Holding fast to healthy teaching and spotting error.",
+      "terms": [
+        "sound doctrine",
+        "doctrine",
+        "false teachers",
+        "heresy",
+        "error"
+      ]
+    },
+    {
+      "title": "Spiritual Gifts",
+      "blurb": "What the gifts were for and what remains.",
+      "terms": [
+        "gifts",
+        "tongues",
+        "spiritual gifts",
+        "healing"
+      ]
+    },
+    {
+      "title": "Spiritual Warfare",
+      "blurb": "The armour of God and Satan's devices.",
+      "terms": [
+        "satan",
+        "devil",
+        "armour",
+        "wiles",
+        "adversary"
+      ]
+    },
+    {
+      "title": "Suffering and Comfort",
+      "blurb": "Affliction, endurance and the God of all comfort.",
+      "terms": [
+        "suffering",
+        "sufferings",
+        "suffer",
+        "affliction",
+        "comfort",
+        "tribulation"
+      ]
+    },
+    {
+      "title": "Thanksgiving and Joy",
+      "blurb": "Rejoicing and giving thanks in all things.",
+      "terms": [
+        "thanksgiving",
+        "thankful",
+        "rejoice",
+        "rejoicing",
+        "joy"
+      ]
+    },
+    {
+      "title": "Union in Christ",
+      "blurb": "Our identity and standing in Christ.",
+      "terms": [
+        "in christ",
+        "in him",
+        "identity",
+        "union"
+      ]
+    },
+    {
+      "title": "The Walk of the Believer",
+      "blurb": "Walking worthy of our calling.",
+      "terms": [
+        "walk worthy",
+        "our walk",
+        "walk in",
+        "conduct"
+      ]
+    },
+    {
+      "title": "Witnessing and Ambassadorship",
+      "blurb": "Carrying the message of reconciliation to others.",
+      "terms": [
+        "ambassador",
+        "ambassadors",
+        "witness",
+        "preach the gospel",
+        "evangelism"
+      ]
+    },
+    {
+      "title": "The Word of God",
+      "blurb": "The authority, preservation and study of Scripture.",
+      "terms": [
+        "word of god",
+        "scriptures",
+        "scripture",
+        "study"
+      ]
+    },
+    {
+      "title": "Work and Government",
+      "blurb": "The believer at work and under authority.",
+      "terms": [
+        "work ethic",
+        "government",
+        "employer",
+        "labour",
+        "business"
       ]
     }
   ],

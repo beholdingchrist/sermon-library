@@ -1,0 +1,128 @@
+{
+  "_help": "topics: a lesson appears under a topic when its documents use these words often enough.",
+  "topics": [
+    {
+      "title": "Grace",
+      "blurb": "What God freely gives, and how it teaches us to live.",
+      "terms": [
+        "grace",
+        "gracious"
+      ]
+    },
+    {
+      "title": "Union in Christ",
+      "blurb": "Our identity and standing in Christ.",
+      "terms": [
+        "in christ",
+        "in him",
+        "identity",
+        "union"
+      ]
+    },
+    {
+      "title": "Salvation and Justification",
+      "blurb": "Redemption, forgiveness and being declared righteous.",
+      "terms": [
+        "justified",
+        "justification",
+        "salvation",
+        "redemption",
+        "propitiation"
+      ]
+    },
+    {
+      "title": "The Church, the Body of Christ",
+      "blurb": "What the church is and how it grows.",
+      "terms": [
+        "body of christ",
+        "local church",
+        "the church",
+        "edification",
+        "edifying"
+      ]
+    },
+    {
+      "title": "The Mystery and Right Division",
+      "blurb": "The revelation given to Paul and rightly dividing the word of truth.",
+      "terms": [
+        "mystery",
+        "dispensation",
+        "rightly dividing",
+        "right division"
+      ]
+    },
+    {
+      "title": "Prophecy and the Kingdom",
+      "blurb": "Israel, the prophets and the kingdom to come.",
+      "terms": [
+        "prophecy",
+        "prophets",
+        "kingdom",
+        "israel",
+        "covenant"
+      ]
+    },
+    {
+      "title": "The Person of Christ",
+      "blurb": "Who Christ is: His deity, incarnation and priesthood.",
+      "terms": [
+        "incarnation",
+        "son of god",
+        "deity",
+        "priest",
+        "bethlehem"
+      ]
+    },
+    {
+      "title": "Family and Home",
+      "blurb": "Marriage, parenting and the home.",
+      "terms": [
+        "husband",
+        "wife",
+        "children",
+        "marriage",
+        "parents",
+        "family"
+      ]
+    }
+  ],
+  "gospel": {
+    "title": "The good news",
+    "parts": [
+      [
+        "At the heart of everything we do is the good news of Jesus Christ. We believe there is one true God who created all things and is holy, just, and loving. All people have sinned and fallen short of God's perfect standard.",
+        "For all have sinned, and come short of the glory of God.",
+        "Romans 3:23"
+      ],
+      [
+        "God demonstrated His love by sending His Son, Jesus Christ, to live a sinless life, die on the cross for our sins, and rise again from the dead.",
+        "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
+        "Romans 5:8"
+      ],
+      [
+        "Salvation is a gift of God's grace, received by turning to Christ in faith and trusting Him alone.",
+        "For by grace are ye saved through faith; and that not of yourselves: it is the gift of God.",
+        "Ephesians 2:8"
+      ]
+    ],
+    "closing": "If you have questions about who Jesus is, what He has done, or what it means to follow Him, we would love to talk with you.",
+    "links": [
+      [
+        "Learn more",
+        "https://twincitiesgracefellowship.com/good-news"
+      ],
+      [
+        "Gospel quiz",
+        "https://twincitiesgracefellowship.com/gospel-quiz"
+      ],
+      [
+        "Read the gospel booklet",
+        "https://storage1.snappages.site/7FMT35/assets/files/TCGF-Gospel-Booklet-READING.pdf"
+      ],
+      [
+        "Print the booklet",
+        "https://storage1.snappages.site/7FMT35/assets/files/TCGF-Gospel-Booklet-PRINT.pdf"
+      ]
+    ]
+  }
+}

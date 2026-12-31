@@ -748,7 +748,7 @@
           results.innerHTML = '<p class="empty">No matches for <strong>' + esc(q) + '</strong>. Try fewer or different words.</p>';
           return;
         }
-        var html = '<h2>' + final.length + (final.length === 60 ? '+' : '') + ' sermon' + (final.length === 1 ? '' : 's') + ' found</h2>';
+        var html = '<h2>' + final.length + (final.length === 60 ? '+' : '') + ' lesson' + (final.length === 1 ? '' : 's') + ' found</h2>';
         final.forEach(function (h, i) {
           var s = IDX.sermons[h.sermon];
           var meta = [s.se, s.sc, s.d].filter(Boolean).map(esc).join(' &middot; ');
