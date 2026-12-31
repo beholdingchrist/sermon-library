@@ -324,7 +324,7 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", not
 <link rel="stylesheet" href="{root}assets/style.css?v={ver["style.css"]}">
 {pad_css}</head>
 <body>
-<header class="banner">
+{classes.church_bar()}<header class="banner">
   <div class="wrap">
   {head}
   {banner}

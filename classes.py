@@ -57,6 +57,44 @@ def firebase_tags(root):
             f'<script type="module" src="{root}assets/analytics.js"></script>\n')
 
 
+CHURCH = "https://twincitiesgracefellowship.com/"
+# the church website's menu: (name, page, sub-pages). Change it here if the church menu changes.
+CHURCH_MENU = [
+    ("Home", "", []),
+    ("Plan Your Visit", "visit", [("Good News", "good-news"), ("Members Only", "members-only"),
+        ("Groups + Chat", "https://messaging.subsplash.com/7FMT35"), ("TCGF App", "tcgf-app")]),
+    ("About", "about", [("What to Expect", "what-to-expect"), ("What We Believe", "what-we-believe"),
+        ("Our History", "our-history"), ("Our Leadership", "our-leadership")]),
+    ("Church Life", "church-life", [("Groups", "groups"), ("Children", "children"), ("Men", "men"),
+        ("Women", "women"), ("Marriage", "marriage"), ("Annual Conference", "annual-conference")]),
+    ("Sermons", "sermons", [("Sermons", "sermons"), ("Live Stream", "live-stream")]),
+    ("Resources", "resources", [("Beholding Christ", "https://beholdingchrist.substack.com/"),
+        ("Download Media", "https://subsplash.com/twincitiesgracefellowshi"),
+        ("Resource Library", "resource-library"), ("Book Studies", "book-studies")]),
+    ("Events", "events", [("TCGF Bulletin", "tcgf-bulletin"), ("TCGF Calendar", "tcgf-calendar"), ("Services", "services")]),
+    ("Give", "give", []),
+]
+
+
+def church_bar():
+    """The church website's menu across the top of every page. Hidden while the site sits inside a church page."""
+    def a(name, page, cls=""):
+        url = page if page.startswith("http") else CHURCH + page
+        extra = f' class="{cls}"' if cls else ""
+        return f'<a{extra} href="{url}" target="_top">{name.replace("&", "&amp;")}</a>'
+    wide, small = "", ""
+    for name, page, subs in CHURCH_MENU:
+        cls = "give" if name == "Give" else "current" if name == "Sermons" else ""
+        items = "".join(a(n, p) for n, p in subs)
+        top = a(name, page, cls)
+        wide += f'<li>{top}<div class="cb-drop">{items}</div></li>' if subs else f"<li>{top}</li>"
+        small += a(name, page) + "".join(a(n, p, "sub") for n, p in subs if p != page)
+    return ("<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>\n"
+            f'<div class="churchbar"><div class="cb-in">{a("Twin Cities Grace Fellowship", "", "cb-name")}'
+            f'<nav aria-label="Twin Cities Grace Fellowship"><ul>{wide}</ul></nav>'
+            f'<details class="cb-menu"><summary>Menu</summary><div>{small}</div></details></div></div>\n')
+
+
 def footer(cfg, root):
     """The footer under every browsing page; it sets the site apart from the church website's own footer."""
     privacy = f'<a href="{root}privacy/">Privacy</a>' if _settings().get("firebase") else ""
@@ -68,7 +106,7 @@ def footer(cfg, root):
             + nav("Study", [("study/", "Study on Your Own"), ("classes/", "Beholding Christ Academy"), ("bible/", "Bible Reader")]) + '</nav>'
             + nav("Browse", [("series/", "Series"), ("scripture/", "Scripture"), ("topics/", "Topics")])
             + features.gospel_link("", "The Gospel") + '</nav></div>'
-            f'<div class="base"><span>Twin Cities Grace Fellowship</span>{privacy}</div></div></footer>\n')
+            f'<div class="base"><a href="{CHURCH}" target="_top">Twin Cities Grace Fellowship</a>{privacy}</div></div></footer>\n')
 
 
 def _icon(d):
@@ -178,7 +216,7 @@ def _shell(cfg, ver, title, body, root, cls, extra=""):
 <link rel="stylesheet" href="{root}assets/classes.css?v={ver['classes.css']}">
 </head>
 <body class="{cls}">
-{body}
+{church_bar()}{body}
 {extra}<script src="{root}assets/classes.js?v={ver['classes.js']}"></script>
 </body>
 </html>
