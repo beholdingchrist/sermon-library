@@ -157,7 +157,7 @@ def _shell(cfg, ver, title, body, root, cls, extra=""):
 
 def _nav(cfg, root, on="classes/"):
     links = "".join(f'<a{" class=on" if on == h else ""} href="{root}{h or "index.html"}">{t}</a>' for h, t in
-                    (("study/", "Study on Your Own"), ("classes/", "Academy"), ("bible/", "Bible Reader")))
+                    (("study/", "Study on Your Own"), ("classes/", "Beholding Christ Academy"), ("bible/", "Bible Reader")))
     return (f'<header class="nav"><a class="brand" href="{root}index.html">{esc(cfg["site_title"])}</a><nav>{links}</nav>'
             f'<span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button></header>')
 
@@ -309,7 +309,7 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
                   f'<ul>{"".join(files)}</ul></aside>')
     body = f"""<header class="bar-top">
   <a class="round" href="../" aria-label="Back to the class">{_icon(ICONS["back"])}</a>
-  <details class="pick"><summary><span class="kicker">Lesson {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
+  <details class="pick"><summary><span class="kicker">Beholding Christ Academy &middot; {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
   <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu"><button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Study Center home</a></div></details>
   <div class="layout" role="group" aria-label="Layout">{switch}</div>
   <div class="tabs">{''.join(tabs)}{dl_button}</div>

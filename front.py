@@ -87,7 +87,7 @@ def _reader(cfg, ver):
   <div class="size"><button type="button" class="btn" data-size="-1" aria-label="Smaller text">A&minus;</button><button type="button" class="btn" data-size="1" aria-label="Larger text">A+</button></div>
   <span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button>
 </header>
-<nav class="sections"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Academy</a><a class="on" href="{root}bible/">Bible Reader</a></nav>
+<nav class="sections"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Beholding Christ Academy</a><a class="on" href="{root}bible/">Bible Reader</a></nav>
 <div class="read-wrap">
   <aside class="outline">
     <h2 data-explore></h2>

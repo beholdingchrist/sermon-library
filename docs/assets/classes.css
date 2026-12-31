@@ -209,3 +209,4 @@ h2.group{font-size:1.7rem;margin:38px 0 4px;padding-bottom:8px;border-bottom:1px
 .find-class{display:block;width:min(460px,100%);margin:18px auto 0;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:11px 20px}
 .none{text-align:center;color:var(--soft)}
 .lesson .layout a{width:48px;height:44px;display:grid;place-items:center;color:var(--soft)}
+@media(max-width:860px){.nav nav{flex-wrap:wrap;row-gap:4px}.lesson .pick .kicker{white-space:normal;line-height:1.2}}

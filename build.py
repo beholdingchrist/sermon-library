@@ -300,7 +300,8 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", not
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Academy</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
+    <div class="toplinks"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Beholding Christ Academy</a><a href="{root}bible/">Bible Reader</a><button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
+    <nav class="sublinks" aria-label="Study on Your Own"><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}</nav>
     <form class="mini-search" action="{root}study/" method="get" role="search">
       <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the Study Center">
     </form>
@@ -417,8 +418,8 @@ def build_all_series_page(cfg, series_list):
 
 def build_index_page(cfg, series_list):
     banner = f"""<div class="hero">
-  <div class="kicker">{esc(cfg['church_name'])}</div>
-  <h1>{esc(cfg['site_title'])}</h1>
+  <div class="kicker">{esc(cfg['site_title'])}</div>
+  <h1>Study on Your Own</h1>
   {features.immerse_section()}
   <div class="searchbar">
   <form id="search-form" role="search" action="index.html" method="get">

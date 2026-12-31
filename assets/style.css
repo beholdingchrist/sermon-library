@@ -722,3 +722,8 @@ html[data-theme="dark"] .strip-col:nth-child(3) { background: linear-gradient(16
 .series-about p { margin: 0 0 12px; font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.7; }
 /* open Bible beside the library name */
 .brand::before{content:"";display:inline-block;width:1.45em;height:1.1em;margin-right:.45em;vertical-align:-.18em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 5C13 2.5 8 2 2 3.5v16c6-1.5 11-1 14 1.5 3-2.5 8-3 14-1.5v-16C24 2 19 2.5 16 5zM16 5v16M6 8.5c2.5-.4 4.800-.200 6.500.600M6 12.500c2.500-.400 4.800-.200 6.500.600M26 8.500c-2.500-.400-4.800-.200-6.500.600M26 12.500c-2.500-.400-4.800-.200-6.500.600'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 5C13 2.5 8 2 2 3.5v16c6-1.5 11-1 14 1.5 3-2.5 8-3 14-1.5v-16C24 2 19 2.5 16 5zM16 5v16M6 8.5c2.5-.4 4.800-.200 6.500.600M6 12.500c2.500-.400 4.800-.200 6.500.600M26 8.500c-2.500-.400-4.800-.200-6.500.600M26 12.500c-2.500-.400-4.800-.200-6.500.600'/%3E%3C/svg%3E") center/contain no-repeat}
+/* one header everywhere: the three sections on top, the study links under them */
+.sublinks{display:flex;flex-wrap:wrap;gap:16px;margin-right:auto}
+.sublinks a{color:var(--slate);font-weight:700;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.sublinks a:hover{text-decoration:underline}
+html[data-theme="dark"] .sublinks a{color:#b9cbd6}
