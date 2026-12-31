@@ -38,7 +38,7 @@ ASSETS = ROOT / "assets"
 COVERS = ROOT / "covers"
 
 DEFAULT_CONFIG = {
-    "site_title": "Beholding Christ Library",
+    "site_title": "Beholding Christ Study Center",
     "church_name": "Twin Cities Grace Fellowship",
     "tagline": "Slides, polished transcripts and study guides.",
     "base_url": "https://YOUR-GITHUB-NAME.github.io/sermon-library/",
@@ -300,9 +300,9 @@ def page(cfg, title, body, root, desc="", banner="", topbar=True, crumbs="", not
     if topbar:
         bar = f"""<div class="topbar">
     <a class="brand" href="{root}index.html">{esc(cfg['site_title'])}</a>
-    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Classes</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
+    <div class="toplinks"><a href="{root}study/">Study</a><a href="{root}classes/">Academy</a><a href="{root}bible/">Bible</a><a href="{root}series/">Series</a><a href="{root}scripture/">Scripture</a><a href="{root}topics/">Topics</a>{features.gospel_link("", "The Gospel")}<button type="button" class="theme-btn" data-theme-btn aria-pressed="false">&#9790; Dark</button>{slot}</div>
     <form class="mini-search" action="{root}study/" method="get" role="search">
-      <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the library">
+      <input type="search" name="q" placeholder="Search sermons &amp; documents" aria-label="Search the Study Center">
     </form>
   </div>"""
     # The navigation path gets its own full-width strip, apart from the title block below it.
@@ -409,7 +409,7 @@ def series_grid(series_list, root):
 def build_all_series_page(cfg, series_list):
     banner = (f'<div class="eyebrow">{esc(cfg["church_name"])}</div><h1>All series</h1>'
               '<p class="sub">Study a book or subject in order.</p>')
-    crumbs = ('<a href="../study/">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+    crumbs = ('<a href="../study/">Study on Your Own</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               '<span aria-current="page">All series</span>')
     return page(cfg, f"All series | {cfg['site_title']}", series_grid(series_list, "../"), "../",
                 banner=banner, crumbs=crumbs)
@@ -422,7 +422,7 @@ def build_index_page(cfg, series_list):
   {features.immerse_section()}
   <div class="searchbar">
   <form id="search-form" role="search" action="index.html" method="get">
-    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the library"
+    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the Study Center"
            placeholder="Search by sermon, series, verse, or any phrase&hellip;">
   </form>
   <p class="hint">Tip: put quotes around a phrase, like <em>"grace alone"</em></p>
@@ -458,7 +458,7 @@ def build_series_page(cfg, s):
     desc = f'<p class="sub">{esc(s["description"])}</p>' if s["description"] else ""
     sub = (f'<a class="btn" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">Watch on Subsplash &#8599;</a>'
            if s.get("subsplash") else "")
-    crumbs = (f'<a href="../../study/">Library</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
+    crumbs = (f'<a href="../../study/">Study on Your Own</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               f'<span aria-current="page">{esc(s["title"])}</span>')
     banner = f"""<div class="series-head">
   <div class="txt">
@@ -522,7 +522,7 @@ def build_sermon_page(cfg, s, i, file_urls):
         nx = s["sermons"][i + 1]
         next_link = f'<a class="pn next" href="../{nx["slug"]}/">{esc(nx["title"])} &rarr;</a>'
     sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>'
-    crumbs = (f'<a href="../../../study/">Library</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
+    crumbs = (f'<a href="../../../study/">Study on Your Own</a> {sep} <a href="../">{esc(s["title"])}</a> {sep} '
               f'<span aria-current="page">{esc(m["title"])}</span>')
     head = f"""<div class="lesson-head"><div class="eyebrow">{esc(s['title'])}</div>
 <h1>{esc(m['title'])}</h1>
@@ -700,7 +700,7 @@ EMBED_SNIPPET = """<!-- TCGF Sermon Library: paste this whole block into a Subsp
 <div id="tcgf-library-wrap" style="width:100%;">
   <iframe id="tcgf-library"
           src="__BASE__"
-          title="Beholding Christ Library"
+          title="Beholding Christ Study Center"
           loading="lazy"
           style="width:100%;height:900px;border:0;display:block;"></iframe>
 </div>

@@ -213,7 +213,7 @@ def browse_strip():
     cols = [("Series", "Study a book or subject in order", "series/"),
             ("Scripture", "Find lessons by book and chapter", "scripture/"),
             ("Topic", "Follow one subject across series", "topics/")]
-    return '<nav class="strip" aria-label="Browse the library">' + "".join(
+    return '<nav class="strip" aria-label="Browse the Study Center">' + "".join(
         f'<div class="strip-col"><div class="eyebrow">Browse by {t.lower()}</div><p>{esc(d)}</p>'
         f'<a class="pill ghost" href="{h}">Browse by {t.lower()} &rarr;</a></div>' for t, d, h in cols) + '</nav>'
 
@@ -323,7 +323,7 @@ def _banner(eyebrow, title, sub):
 
 def _crumbs(root, *trail):
     sep = ' <span class="sep" aria-hidden="true">&rsaquo;</span> '
-    parts = [f'<a href="{root}study/">Library</a>']
+    parts = [f'<a href="{root}study/">Study on Your Own</a>']
     for label, href in trail:
         parts.append(f'<a href="{href}">{esc(label)}</a>' if href else f'<span aria-current="page">{esc(label)}</span>')
     return sep.join(parts)
@@ -361,7 +361,7 @@ def write_pages(cfg, series_list, texts, out, page, pretty_date):
                 cells.append(f'<span class="book none">{esc(b)}</span>')
         body += f'<h2>{label}</h2><div class="books">{"".join(cells)}</div>'
     emit("scripture", "Browse by Scripture", body, "../",
-         _banner("Library", "Browse by Scripture", "Pick a book to see every lesson that refers to it."),
+         _banner("Study on Your Own", "Browse by Scripture", "Pick a book to see every lesson that refers to it."),
          _crumbs("../", ("Browse by Scripture", "")))
 
     for k, chapters in refs.items():
@@ -405,5 +405,5 @@ def write_pages(cfg, series_list, texts, out, page, pretty_date):
         cards.append(f'<a class="tile" href="{slug}/"><strong>{esc(t["title"])}</strong><p>{esc(t["blurb"])}</p>'
                      f'<span class="eyebrow">{min(len(hits), 30)} lessons</span></a>')
     emit("topics", "Topics", f'<div class="tiles topics">{"".join(cards)}</div>', "../",
-         _banner("Library", "Browse by topic", "Lessons on one subject, gathered from every series."),
+         _banner("Study on Your Own", "Browse by topic", "Lessons on one subject, gathered from every series."),
          _crumbs("../", ("Topics", "")))

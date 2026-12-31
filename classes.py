@@ -157,7 +157,7 @@ def _shell(cfg, ver, title, body, root, cls, extra=""):
 
 def _nav(cfg, root, on="classes/"):
     links = "".join(f'<a{" class=on" if on == h else ""} href="{root}{h or "index.html"}">{t}</a>' for h, t in
-                    (("study/", "Study on Your Own"), ("classes/", "Classes"), ("bible/", "Bible Reader")))
+                    (("study/", "Study on Your Own"), ("classes/", "Academy"), ("bible/", "Bible Reader")))
     return (f'<header class="nav"><a class="brand" href="{root}index.html">{esc(cfg["site_title"])}</a><nav>{links}</nav>'
             f'<span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button></header>')
 
@@ -206,7 +206,7 @@ def _class_page(cfg, ver, s, pretty_date, note):
 {''.join(blocks)}
 <p class="foot"><a href="{root}privacy/">Privacy</a></p>
 </main>"""
-    return _shell(cfg, ver, f"{s['title']} | Classes | {cfg['site_title']}", body, root, "catalog")
+    return _shell(cfg, ver, f"{s['title']} | Beholding Christ Academy | {cfg['site_title']}", body, root, "catalog")
 
 
 def _catalog(cfg, ver, chosen):
@@ -220,14 +220,14 @@ def _catalog(cfg, ver, chosen):
     cards = "".join(card(s) for s in chosen)
     body = f"""{_nav(cfg, root)}
 <main class="page">
-<section class="lead"><p class="kicker">{esc(cfg['site_title'])}</p><h1>Classes</h1>
+<section class="lead"><p class="kicker">{esc(cfg['site_title'])}</p><h1>Beholding Christ Academy</h1>
 <p>Work through a series one lesson at a time, with the video, slides and study material side by side.</p>
 <input class="find-class" type="search" data-find-class placeholder="Search classes by name or lesson title" aria-label="Search classes"></section>
 <div class="cards">{cards}</div>
 <p class="none" data-none hidden>No class matches that.</p>
 <p class="foot"><a href="{root}privacy/">Privacy</a></p>
 </main>"""
-    return _shell(cfg, ver, f"Classes | {cfg['site_title']}", body, root, "catalog")
+    return _shell(cfg, ver, f"Beholding Christ Academy | {cfg['site_title']}", body, root, "catalog")
 
 
 def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
@@ -310,7 +310,7 @@ def _lesson_page(cfg, ver, s, i, file_urls, pretty_date):
     body = f"""<header class="bar-top">
   <a class="round" href="../" aria-label="Back to the class">{_icon(ICONS["back"])}</a>
   <details class="pick"><summary><span class="kicker">Lesson {num} of {total}</span><strong>{esc(name)}</strong></summary><ol>{listing}</ol></details>
-  <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu"><button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Library home</a></div></details>
+  <details class="more"><summary class="round" aria-label="More">{_icon(ICONS["dots"])}</summary><div class="menu"><button type="button" data-theme-btn>Dark</button><a href="../">All lessons in this class</a><a href="{root}index.html">Study Center home</a></div></details>
   <div class="layout" role="group" aria-label="Layout">{switch}</div>
   <div class="tabs">{''.join(tabs)}{dl_button}</div>
   <span data-account></span>
@@ -336,7 +336,7 @@ def _privacy(cfg, ver):
     body = f"""{_nav(cfg, root, "none")}
 <main class="page text">
 <h1>Privacy</h1>
-<p>{esc(cfg["site_title"])} is a free study library from {church}. You can use all of it without an account.</p>
+<p>{esc(cfg["site_title"])} is free to use, from {church}. You can use all of it without an account.</p>
 <h2>If you sign in</h2>
 <p>We keep your email address, your name if you sign in with Google, which class lessons you have finished, and any notes you write
 on a lesson, so they follow you from one device to another. Passwords are handled by Google's Firebase service; we never see them.</p>

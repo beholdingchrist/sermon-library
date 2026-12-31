@@ -32,7 +32,7 @@ def _home(cfg, ver, series_list, chosen, pretty_date):
     class_art = "".join(f'<a href="{root}classes/{s["slug"]}/">{classes._art(s, root)}<strong>{esc(s["title"])}</strong>'
                         f'<span>{len(s["sermons"])} lessons</span></a>' for s in chosen[:3])
     three = [("study", "study/", "Study on Your Own", "Search and read every lesson, with its notes, slides and study guide."),
-             ("class", "classes/", "Classes", "Work through a series one lesson at a time and keep your place."),
+             ("class", "classes/", "Beholding Christ Academy", "Work through a series one lesson at a time and keep your place."),
              ("bible", "bible/", "Bible Reader", "Read the King James Bible and find the lessons that teach each chapter.")]
     cols = "".join(f'<a class="way" href="{root}{h}">{ICONS[i]}<h3>{t}</h3><p>{d}</p></a>' for i, h, t, d in three)
     body = f"""{classes._nav(cfg, root, "")}
@@ -51,14 +51,14 @@ def _home(cfg, ver, series_list, chosen, pretty_date):
 <section class="panel-home tint">
   <h2>Study on Your Own</h2>
   <p>Look up a passage, a subject or a phrase across every lesson.</p>
-  <form action="{root}study/" method="get" role="search"><input type="search" name="q" placeholder="Search by sermon, series, verse or phrase" aria-label="Search the library"><button class="btn dark">Search</button></form>
+  <form action="{root}study/" method="get" role="search"><input type="search" name="q" placeholder="Search by sermon, series, verse or phrase" aria-label="Search the Study Center"><button class="btn dark">Search</button></form>
   <p class="links"><a href="{root}series/">Browse by series</a><a href="{root}scripture/">Browse by Scripture</a><a href="{root}topics/">Browse by topic</a></p>
 </section>
 <section class="panel-home sea">
-  <h2>Classes</h2>
+  <h2>Beholding Christ Academy</h2>
   <p>Video, slides and study material side by side, with your progress saved.</p>
   <div class="strip-art">{class_art}</div>
-  <p><a class="btn dark" href="{root}classes/">See all classes</a></p>
+  <p><a class="btn dark" href="{root}classes/">Enter the Academy</a></p>
 </section>
 <section class="panel-home navy">
   <h2>Bible Reader</h2>
@@ -87,7 +87,7 @@ def _reader(cfg, ver):
   <div class="size"><button type="button" class="btn" data-size="-1" aria-label="Smaller text">A&minus;</button><button type="button" class="btn" data-size="1" aria-label="Larger text">A+</button></div>
   <span data-account></span><button type="button" class="theme" data-theme-btn>Dark</button>
 </header>
-<nav class="sections"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Classes</a><a class="on" href="{root}bible/">Bible Reader</a></nav>
+<nav class="sections"><a href="{root}study/">Study on Your Own</a><a href="{root}classes/">Academy</a><a class="on" href="{root}bible/">Bible Reader</a></nav>
 <div class="read-wrap">
   <aside class="outline">
     <h2 data-explore></h2>
