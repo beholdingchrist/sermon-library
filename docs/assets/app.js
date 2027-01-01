@@ -868,3 +868,104 @@
   });
   show();
 })();
+
+/* Book and chapter pickers: a pill bar like the layout buttons, with tidy pop-ups.
+   The page's own <select>s stay (hidden) and still do the work. */
+(function () {
+  var pop, opener;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
+  function close(refocus) { if (!pop) return; pop.remove(); pop = null; if (opener) { opener.setAttribute('aria-expanded', 'false'); if (refocus) opener.focus(); } }
+  function place() {
+    if (!pop) return;
+    var s = pop.style; s.left = s.top = s.bottom = s.width = s.maxHeight = '';
+    if (window.innerWidth <= 600) return;   // phones: a sheet from the bottom
+    var r = opener.getBoundingClientRect(), w = Math.min(pop.classList.contains('books') ? 440 : 344, window.innerWidth - 24);
+    var below = window.innerHeight - r.bottom - 20, above = r.top - 20, up = below < 300 && above > below;
+    s.width = w + 'px';
+    s.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+    s.maxHeight = Math.max(180, Math.min(480, up ? above : below)) + 'px';
+    if (up) s.bottom = (window.innerHeight - r.top + 8) + 'px'; else s.top = (r.bottom + 8) + 'px';
+  }
+  function choose(sel, value) { sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  function open(btn, kind, book, chapter, chapterBtn) {
+    var same = pop && opener === btn;
+    close(false);
+    if (same) return;
+    opener = btn; btn.setAttribute('aria-expanded', 'true');
+    pop = el('div', 'bp-pop ' + kind); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', kind === 'books' ? 'Choose a book' : 'Choose a chapter');
+    var head = el('div', 'bp-head'), list = el('div', 'bp-grid');
+    pop.appendChild(head); pop.appendChild(list);
+    if (kind === 'books') {
+      var seg = el('div', 'bp-seg'), names = ['Old Testament', 'New Testament'];
+      var fill = function (t) {
+        list.textContent = '';
+        Array.prototype.forEach.call(book.options, function (o, i) {
+          if ((i < 39 ? 0 : 1) !== t) return;
+          var b = el('button', o.value === book.value ? 'on' : '', o.text);
+          b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            choose(book, o.value);
+            close(false);
+            if (+o.getAttribute('data-chapters') > 1) open(chapterBtn, 'chapters', book, chapter, chapterBtn);
+          });
+          list.appendChild(b);
+        });
+        Array.prototype.forEach.call(seg.children, function (c, i) { c.classList.toggle('on', i === t); c.setAttribute('aria-pressed', i === t); });
+        list.scrollTop = 0;
+      };
+      names.forEach(function (n, i) { var b = el('button', '', n); b.addEventListener('click', function (e) { e.stopPropagation(); fill(i); }); seg.appendChild(b); });
+      head.appendChild(seg);
+      fill(book.selectedIndex < 39 ? 0 : 1);
+    } else {
+      head.appendChild(el('strong', '', book.options[book.selectedIndex].text));
+      var total = +book.options[book.selectedIndex].getAttribute('data-chapters');
+      for (var c = 1; c <= total; c++) (function (c) {
+        var b = el('button', String(c) === String(chapter.value) ? 'on' : '', c);
+        b.addEventListener('click', function (e) { e.stopPropagation(); choose(chapter, c); close(true); });
+        list.appendChild(b);
+      })(c);
+    }
+    document.body.appendChild(pop);
+    place();
+    var on = pop.querySelector('.bp-grid .on');
+    if (on) list.scrollTop = on.offsetTop - list.clientHeight / 2;
+    (on || pop.querySelector('button')).focus({ preventScroll: true });
+  }
+  /* keep the button's label in step when the page changes the select itself */
+  function watch(sel, paint) {
+    var proto = HTMLSelectElement.prototype;
+    ['value', 'selectedIndex'].forEach(function (k) {
+      var d = Object.getOwnPropertyDescriptor(proto, k);
+      Object.defineProperty(sel, k, { configurable: true, get: function () { return d.get.call(this); }, set: function (v) { d.set.call(this, v); paint(); } });
+    });
+    sel.addEventListener('change', paint);
+    new MutationObserver(paint).observe(sel, { childList: true });
+  }
+  function build(bar, book, chapter) {
+    if (!book || !chapter || bar.querySelector('.bp')) return;
+    var group = el('div', 'bp'), b = el('button', 'bp-book'), c = el('button', 'bp-ch');
+    var steps = bar.querySelectorAll('[data-step]');
+    var home = book.closest('label') || book;
+    home.parentNode.insertBefore(group, home);
+    [b, c].forEach(function (x) { x.setAttribute('aria-haspopup', 'dialog'); x.setAttribute('aria-expanded', 'false'); });
+    if (steps[0]) group.appendChild(steps[0]);
+    group.appendChild(b); group.appendChild(c);
+    if (steps[1]) group.appendChild(steps[1]);
+    [book, chapter].forEach(function (s) { var label = s.closest('label'); s.classList.add('bp-native'); s.tabIndex = -1; group.appendChild(s); if (label) label.remove(); });
+    var paint = function () {
+      var o = book.options[book.selectedIndex];
+      b.textContent = o ? o.text : 'Book';
+      c.textContent = chapter.value || '1';
+      c.setAttribute('aria-label', 'Chapter ' + c.textContent);
+    };
+    watch(book, paint); watch(chapter, paint); paint();
+    b.addEventListener('click', function (e) { e.stopPropagation(); open(b, 'books', book, chapter, c); });
+    c.addEventListener('click', function (e) { e.stopPropagation(); open(c, 'chapters', book, chapter, c); });
+  }
+  document.querySelectorAll('.tools.bible, .read-bar .picker').forEach(function (bar) { build(bar, bar.querySelector('[data-bk]'), bar.querySelector('[data-ch]')); });
+  document.querySelectorAll('.bible-bar').forEach(function (bar) { build(bar, bar.querySelector('.bible-book'), bar.querySelector('.bible-chapter')); });
+  document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target)) close(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(true); });
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', function (e) { if (pop && !pop.contains(e.target)) place(); }, true);
+})();

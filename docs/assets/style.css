@@ -779,3 +779,34 @@ body.lesson .churchbar,body.reader-page .churchbar{height:75px}
 body.lesson .churchbar .cb-name img,body.reader-page .churchbar .cb-name img{width:170px}
 @media(max-width:1100px){.churchbar nav{display:none}.churchbar .cb-menu{display:block}.churchbar{height:90px}.churchbar .cb-in{padding:0 20px}.churchbar .cb-name img{width:170px}.churchbar.stuck .cb-in{position:static;height:100%;box-shadow:none;justify-content:space-between}.churchbar.stuck .cb-name{display:block}body.lesson .churchbar,body.reader-page .churchbar{height:64px}body.lesson .churchbar .cb-name img,body.reader-page .churchbar .cb-name img{width:140px}}
 @media(max-width:1200px){.churchbar .cb-in li>a{padding:20px 9px}.churchbar .cb-in{padding:0 24px}}
+/* book and chapter pickers */
+.bp{display:inline-flex;align-items:stretch;height:44px;border:1px solid #d5e2e8;border-radius:999px;background:#fff;padding:0;overflow:hidden;font-family:Lato,system-ui,sans-serif}
+.bp button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:100%;min-width:44px;width:auto;margin:0;padding:0 14px;border:0;border-radius:999px;background:none;color:#002e53;font:700 .95rem/1 Lato,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none}
+.bp button[data-step]{padding:0 12px;font-size:1.25rem;font-weight:400;color:#5b7385}
+.bp button:hover{background:#eaf4f5}
+.bp .bp-book::after,.bp .bp-ch::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.6}
+.bp button[aria-expanded="true"]{background:#002e53;color:#fff}
+.bp .bp-ch{min-width:62px;font-variant-numeric:tabular-nums}
+select.bp-native{display:none!important}
+.bp-pop{position:fixed;z-index:90;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#002e53;border:1px solid #dbe6ec;border-radius:20px;box-shadow:0 18px 50px rgba(0,25,45,.18);font-family:Lato,system-ui,sans-serif}
+.bp-head{flex:0 0 auto;padding:12px 14px 10px;text-align:center}
+.bp-head strong{font:400 1.15rem/1.3 'DM Serif Display',Georgia,serif}
+.bp-pop button{font-family:Lato,system-ui,sans-serif;cursor:pointer;margin:0;box-shadow:none}
+.bp-seg{display:flex;border:1px solid #d5e2e8;border-radius:999px;padding:3px}
+.bp-seg button{flex:1;height:34px;border:0;border-radius:999px;background:none;color:#002e53;font-size:.86rem;font-weight:700}
+.bp-seg button.on{background:#002e53;color:#fff}
+.bp-grid{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;align-content:start;padding:2px 14px 14px;scrollbar-width:thin;scrollbar-color:#c4d6de transparent}
+.books .bp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chapters .bp-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bp-grid button{height:40px;border:0;border-radius:12px;background:#f3f8f9;color:#002e53;font-size:.86rem;font-weight:400;line-height:1.15;padding:0 6px}
+.chapters .bp-grid button{font-size:.98rem;font-variant-numeric:tabular-nums}
+.bp-grid button:hover{background:#dcefef}
+.bp-grid button.on{background:#002e53;color:#fff;font-weight:700}
+.bp-pop button:focus-visible,.bp button:focus-visible{outline:2px solid #3ab5b0;outline-offset:-2px}
+html[data-theme="dark"] .bp,html[data-theme="dark"] .bp-pop{background:#0e1d2c;border-color:#24394d;color:#eef5f7}
+html[data-theme="dark"] .bp button,html[data-theme="dark"] .bp-seg button,html[data-theme="dark"] .bp-grid button{color:#eef5f7}
+html[data-theme="dark"] .bp-seg{border-color:#24394d}
+html[data-theme="dark"] .bp-grid button{background:#14283b}
+html[data-theme="dark"] .bp button:hover,html[data-theme="dark"] .bp-grid button:hover{background:#1d3a50}
+html[data-theme="dark"] .bp button[aria-expanded="true"],html[data-theme="dark"] .bp-seg button.on,html[data-theme="dark"] .bp-grid button.on{background:#8fd0d8;color:#08131f}
+@media(max-width:600px){.bp-pop{left:0;right:0;bottom:0;max-height:75vh;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,20,40,.3)}.bp{max-width:100%}.bp button{padding:0 10px}.bp button[data-step]{padding:0 6px;min-width:36px}.bp .bp-book{min-width:0;overflow:hidden;text-overflow:ellipsis}}
