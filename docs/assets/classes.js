@@ -422,7 +422,15 @@
   }
   bk.addEventListener('change', function () { now = [bk.value, 1]; hit = [0, 0]; verses(); });
   chs.addEventListener('change', function () { now[1] = +chs.value; hit = [0, 0]; verses(); });
-  $$('[data-step]', bar).forEach(function (b) { b.addEventListener('click', function () { now[1] += +b.getAttribute('data-step'); hit = [0, 0]; verses(); }); });
+  $$('[data-step]', bar).forEach(function (b) {
+    b.addEventListener('click', function () {
+      // the arrows carry on into the next or previous book
+      var i = bk.selectedIndex, c = now[1] + +b.getAttribute('data-step'), total = +bk.options[i].getAttribute('data-chapters');
+      if (c < 1) { if (!i) return; i--; c = +bk.options[i].getAttribute('data-chapters'); }
+      if (c > total) { if (i === bk.options.length - 1) return; i++; c = 1; }
+      now = [bk.options[i].value, c]; hit = [0, 0]; verses();
+    });
+  });
   doc.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a.ref[data-b]');
     if (!a) return;
@@ -490,67 +498,114 @@
   });
 })();
 
-/* Book and chapter pickers: a pill bar like the layout buttons, with tidy pop-ups.
+/* Bible navigation, laid out like Tecarta's: one reference button, then Book, Chapter and Verse grids.
    The page's own <select>s stay (hidden) and still do the work. */
 (function () {
-  var pop, opener;
+  var script = document.currentScript, base = script ? script.src.replace(/assets\/[^\/]*$/, '') : '';
+  var pop, opener, texts = {};
+  var SHORT = ('Gen Exo Lev Num Deu Jos Jdg Rut 1Sa 2Sa 1Ki 2Ki 1Ch 2Ch Ezr Neh Est Job Psa Pro Ecc Son Isa Jer Lam Eze Dan Hos Joe Amo Oba Jon Mic Nah Hab Zep Hag Zec Mal ' +
+    'Mat Mar Luk Joh Act Rom 1Co 2Co Gal Eph Phi Col 1Th 2Th 1Ti 2Ti Tit Phm Heb Jas 1Pe 2Pe 1Jn 2Jn 3Jn Jud Rev').split(' ');
+  /* the last book of each group, and the group's colour class */
+  var GROUPS = [[4, 'law'], [16, 'hist'], [21, 'poet'], [26, 'major'], [38, 'minor'], [42, 'gosp'], [43, 'hist'], [56, 'paul'], [64, 'gen'], [65, 'rev']];
+  function group(i) { for (var g = 0; g < GROUPS.length; g++) if (i <= GROUPS[g][0]) return GROUPS[g][1]; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
   function close(refocus) { if (!pop) return; pop.remove(); pop = null; if (opener) { opener.setAttribute('aria-expanded', 'false'); if (refocus) opener.focus(); } }
   function place() {
     if (!pop) return;
     var s = pop.style; s.left = s.top = s.bottom = s.width = s.maxHeight = '';
     if (window.innerWidth <= 600) return;   // phones: a sheet from the bottom
-    var r = opener.getBoundingClientRect(), w = Math.min(pop.classList.contains('books') ? 440 : 344, window.innerWidth - 24);
-    var below = window.innerHeight - r.bottom - 20, above = r.top - 20, up = below < 300 && above > below;
+    var r = opener.getBoundingClientRect(), w = Math.min(396, window.innerWidth - 24), want = 540;
+    var below = window.innerHeight - r.bottom - 20, above = r.top - 20, up = below < 360 && above > below;
+    var room = up ? above : below, h = Math.max(240, Math.min(want, room));
     s.width = w + 'px';
     s.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
-    s.maxHeight = Math.max(180, Math.min(480, up ? above : below)) + 'px';
+    s.maxHeight = h + 'px';
     if (up) s.bottom = (window.innerHeight - r.top + 8) + 'px'; else s.top = (r.bottom + 8) + 'px';
   }
-  function choose(sel, value) { sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-  function open(btn, kind, book, chapter, chapterBtn) {
+  function chose(sel, value) { sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  function total(book, i) { return +book.options[i].getAttribute('data-chapters') || 1; }
+  function text(slug) { return texts[slug] || (texts[slug] = fetch(base + 'assets/kjv/' + slug + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { delete texts[slug]; throw e; })); }
+  /* turn the page's Bible to this book and chapter */
+  function go(book, chapter, i, c) {
+    var slug = book.options[i].value;
+    if (book.value !== slug) { chose(book, slug); if (c === 1) return; }
+    else if (String(chapter.value) === String(c)) return;
+    if (!chapter.querySelector('option[value="' + c + '"]')) {
+      chapter.innerHTML = '';
+      for (var n = 1; n <= total(book, i); n++) chapter.add(new Option(n, n));
+    }
+    chose(chapter, c);
+  }
+  /* once the chapter is on the page, bring the verse into view and mark it */
+  function jump(box, words, v, tries) {
+    var p = box && box.querySelectorAll(':scope > p')[v - 1];
+    if (p && p.textContent.slice(-words.length) === words) {
+      Array.prototype.forEach.call(box.querySelectorAll('.bp-hit, .hit'), function (x) { x.classList.remove('bp-hit', 'hit'); });
+      Array.prototype.forEach.call(box.children, function (x) { x.style.background = ''; });
+      p.classList.add('bp-hit'); p.scrollIntoView({ block: 'center' });
+    } else if (tries) setTimeout(function () { jump(box, words, v, tries - 1); }, 100);
+  }
+  function open(btn, book, chapter, box) {
     var same = pop && opener === btn;
     close(false);
     if (same) return;
     opener = btn; btn.setAttribute('aria-expanded', 'true');
-    pop = el('div', 'bp-pop ' + kind); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', kind === 'books' ? 'Choose a book' : 'Choose a chapter');
-    var head = el('div', 'bp-head'), list = el('div', 'bp-grid');
-    pop.appendChild(head); pop.appendChild(list);
-    if (kind === 'books') {
-      var seg = el('div', 'bp-seg'), names = ['Old Testament', 'New Testament'];
-      var fill = function (t) {
-        list.textContent = '';
-        Array.prototype.forEach.call(book.options, function (o, i) {
-          if ((i < 39 ? 0 : 1) !== t) return;
-          var b = el('button', o.value === book.value ? 'on' : '', o.text);
-          b.addEventListener('click', function (e) {
-            e.stopPropagation();
-            choose(book, o.value);
-            close(false);
-            if (+o.getAttribute('data-chapters') > 1) open(chapterBtn, 'chapters', book, chapter, chapterBtn);
-          });
-          list.appendChild(b);
+    var bi = book.selectedIndex, ci = +chapter.value || 1, step = 'book';
+    pop = el('div', 'bp-pop'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Go to a passage');
+    var tabs = el('div', 'bp-tabs'), list = el('div', 'bp-list');
+    var names = { book: 'Book', chapter: 'Chapter', verse: 'Verse' }, tab = {};
+    Object.keys(names).forEach(function (k) { var b = tab[k] = el('button', '', names[k]); b.addEventListener('click', function () { show(k); }); tabs.appendChild(b); });
+    pop.appendChild(tabs); pop.appendChild(list);
+    pop.addEventListener('click', function (e) { e.stopPropagation(); });
+    function cell(into, label, on, run, cls) {
+      var b = el('button', (cls || '') + (on ? ' on' : ''), label);
+      b.addEventListener('click', run); into.appendChild(b); return b;
+    }
+    function numbers(count, current, run) {
+      var grid = el('div', 'bp-grid nums');
+      for (var n = 1; n <= count; n++) (function (n) { cell(grid, n, n === current, function () { run(n); }); })(n);
+      list.appendChild(grid);
+    }
+    function pickChapter(c) { ci = c; go(book, chapter, bi, c); show('verse'); }
+    function show(k) {
+      step = k; list.textContent = '';
+      Object.keys(tab).forEach(function (n) { tab[n].classList.toggle('on', n === k); tab[n].setAttribute('aria-pressed', n === k); });
+      var name = book.options[bi].text;
+      if (k === 'book') {
+        [['Old Testament', 0, 39], ['New Testament', 39, 66]].forEach(function (t) {
+          list.appendChild(el('h4', '', t[0]));
+          var grid = el('div', 'bp-grid books');
+          for (var i = t[1]; i < t[2] && i < book.options.length; i++) (function (i) {
+            var b = cell(grid, SHORT[i], i === bi, function () {
+              if (i !== bi) ci = 1;
+              bi = i;
+              if (total(book, i) > 1) show('chapter'); else pickChapter(1);
+            }, 'g-' + group(i));
+            b.title = book.options[i].text; b.setAttribute('aria-label', book.options[i].text);
+          })(i);
+          list.appendChild(grid);
         });
-        Array.prototype.forEach.call(seg.children, function (c, i) { c.classList.toggle('on', i === t); c.setAttribute('aria-pressed', i === t); });
-        list.scrollTop = 0;
-      };
-      names.forEach(function (n, i) { var b = el('button', '', n); b.addEventListener('click', function (e) { e.stopPropagation(); fill(i); }); seg.appendChild(b); });
-      head.appendChild(seg);
-      fill(book.selectedIndex < 39 ? 0 : 1);
-    } else {
-      head.appendChild(el('strong', '', book.options[book.selectedIndex].text));
-      var total = +book.options[book.selectedIndex].getAttribute('data-chapters');
-      for (var c = 1; c <= total; c++) (function (c) {
-        var b = el('button', String(c) === String(chapter.value) ? 'on' : '', c);
-        b.addEventListener('click', function (e) { e.stopPropagation(); choose(chapter, c); close(true); });
-        list.appendChild(b);
-      })(c);
+      } else {
+        list.appendChild(el('h4', 'bp-where', k === 'chapter' ? name : name + ' ' + ci));
+        if (k === 'chapter') numbers(total(book, bi), ci, pickChapter);
+        else {
+          var slug = book.options[bi].value, c = ci;
+          text(slug).then(function (all) {
+            if (!pop || step !== 'verse' || slug !== book.options[bi].value || c !== ci) return;
+            numbers(all[c - 1].length, 0, function (v) { go(book, chapter, bi, c); close(true); setTimeout(function () { jump(box, all[c - 1][v - 1], v, 30); }, 120); });
+            place();
+          }).catch(function () { if (pop && step === 'verse') list.appendChild(el('p', 'bp-note', 'The verses could not be loaded.')); });
+        }
+      }
+      list.scrollTop = 0;
+      var on = list.querySelector('.on');
+      if (on) list.scrollTop = Math.max(0, on.offsetTop - list.clientHeight + on.offsetHeight + 12);
+      var first = on || list.querySelector('button');
+      if (first) first.focus({ preventScroll: true });
     }
     document.body.appendChild(pop);
     place();
-    var on = pop.querySelector('.bp-grid .on');
-    if (on) list.scrollTop = on.offsetTop - list.clientHeight / 2;
-    (on || pop.querySelector('button')).focus({ preventScroll: true });
+    show('book');
   }
   /* keep the button's label in step when the page changes the select itself */
   function watch(sel, paint) {
@@ -562,29 +617,26 @@
     sel.addEventListener('change', paint);
     new MutationObserver(paint).observe(sel, { childList: true });
   }
-  function build(bar, book, chapter) {
+  function build(bar, book, chapter, box) {
     if (!book || !chapter || bar.querySelector('.bp')) return;
-    var group = el('div', 'bp'), b = el('button', 'bp-book'), c = el('button', 'bp-ch');
+    var wrap = el('div', 'bp'), ref = el('button', 'bp-ref');
     var steps = bar.querySelectorAll('[data-step]');
     var home = book.closest('label') || book;
-    home.parentNode.insertBefore(group, home);
-    [b, c].forEach(function (x) { x.setAttribute('aria-haspopup', 'dialog'); x.setAttribute('aria-expanded', 'false'); });
-    if (steps[0]) group.appendChild(steps[0]);
-    group.appendChild(b); group.appendChild(c);
-    if (steps[1]) group.appendChild(steps[1]);
-    [book, chapter].forEach(function (s) { var label = s.closest('label'); s.classList.add('bp-native'); s.tabIndex = -1; group.appendChild(s); if (label) label.remove(); });
+    home.parentNode.insertBefore(wrap, home);
+    ref.setAttribute('aria-haspopup', 'dialog'); ref.setAttribute('aria-expanded', 'false');
+    if (steps[0]) wrap.appendChild(steps[0]);
+    wrap.appendChild(ref);
+    if (steps[1]) wrap.appendChild(steps[1]);
+    [book, chapter].forEach(function (s) { var label = s.closest('label'); s.classList.add('bp-native'); s.tabIndex = -1; wrap.appendChild(s); if (label) label.remove(); });
     var paint = function () {
       var o = book.options[book.selectedIndex];
-      b.textContent = o ? o.text : 'Book';
-      c.textContent = chapter.value || '1';
-      c.setAttribute('aria-label', 'Chapter ' + c.textContent);
+      ref.textContent = (o ? o.text : 'Bible') + ' ' + (chapter.value || 1);
     };
     watch(book, paint); watch(chapter, paint); paint();
-    b.addEventListener('click', function (e) { e.stopPropagation(); open(b, 'books', book, chapter, c); });
-    c.addEventListener('click', function (e) { e.stopPropagation(); open(c, 'chapters', book, chapter, c); });
+    ref.addEventListener('click', function (e) { e.stopPropagation(); open(ref, book, chapter, box()); });
   }
-  document.querySelectorAll('.tools.bible, .read-bar .picker').forEach(function (bar) { build(bar, bar.querySelector('[data-bk]'), bar.querySelector('[data-ch]')); });
-  document.querySelectorAll('.bible-bar').forEach(function (bar) { build(bar, bar.querySelector('.bible-book'), bar.querySelector('.bible-chapter')); });
+  document.querySelectorAll('.tools.bible, .read-bar .picker').forEach(function (bar) { build(bar, bar.querySelector('[data-bk]'), bar.querySelector('[data-ch]'), function () { return document.querySelector('[data-verses]'); }); });
+  document.querySelectorAll('.bible-bar').forEach(function (bar) { build(bar, bar.querySelector('.bible-book'), bar.querySelector('.bible-chapter'), function () { return document.querySelector('#panel-bible .bible-text'); }); });
   document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target)) close(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(true); });
   window.addEventListener('resize', place);

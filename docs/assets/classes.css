@@ -334,32 +334,55 @@ html[data-theme="dark"] .signin{--g-bg:#0d1117;--g-card:#151b23;--g-line:#3d444d
 }
 /* book and chapter pickers */
 .bp{display:inline-flex;align-items:stretch;height:44px;border:1px solid #d5e2e8;border-radius:999px;background:#fff;padding:0;overflow:hidden;font-family:Lato,system-ui,sans-serif}
-.bp button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:100%;min-width:44px;width:auto;margin:0;padding:0 14px;border:0;border-radius:999px;background:none;color:#002e53;font:700 .95rem/1 Lato,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none}
+.bp button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:100%;min-width:44px;width:auto;margin:0;padding:0 16px;border:0;border-radius:0;background:none;color:#002e53;font:700 .98rem/1 Lato,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none}
 .bp button[data-step]{padding:0 12px;font-size:1.25rem;font-weight:400;color:#5b7385}
+.bp .bp-ref{min-width:128px;border-left:1px solid #e4edf1;border-right:1px solid #e4edf1;font-variant-numeric:tabular-nums}
 .bp button:hover{background:#eaf4f5}
-.bp .bp-book::after,.bp .bp-ch::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.6}
 .bp button[aria-expanded="true"]{background:#002e53;color:#fff}
-.bp .bp-ch{min-width:62px;font-variant-numeric:tabular-nums}
 select.bp-native{display:none!important}
-.bp-pop{position:fixed;z-index:90;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#002e53;border:1px solid #dbe6ec;border-radius:20px;box-shadow:0 18px 50px rgba(0,25,45,.18);font-family:Lato,system-ui,sans-serif}
-.bp-head{flex:0 0 auto;padding:12px 14px 10px;text-align:center}
-.bp-head strong{font:400 1.15rem/1.3 'DM Serif Display',Georgia,serif}
-.bp-pop button{font-family:Lato,system-ui,sans-serif;cursor:pointer;margin:0;box-shadow:none}
-.bp-seg{display:flex;border:1px solid #d5e2e8;border-radius:999px;padding:3px}
-.bp-seg button{flex:1;height:34px;border:0;border-radius:999px;background:none;color:#002e53;font-size:.86rem;font-weight:700}
-.bp-seg button.on{background:#002e53;color:#fff}
-.bp-grid{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;align-content:start;padding:2px 14px 14px;scrollbar-width:thin;scrollbar-color:#c4d6de transparent}
-.books .bp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.chapters .bp-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-.bp-grid button{height:40px;border:0;border-radius:12px;background:#f3f8f9;color:#002e53;font-size:.86rem;font-weight:400;line-height:1.15;padding:0 6px}
-.chapters .bp-grid button{font-size:.98rem;font-variant-numeric:tabular-nums}
-.bp-grid button:hover{background:#dcefef}
-.bp-grid button.on{background:#002e53;color:#fff;font-weight:700}
+.bp-pop{position:fixed;z-index:90;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#002e53;border:1px solid #dbe6ec;border-radius:18px;box-shadow:0 18px 50px rgba(0,25,45,.18);font-family:Lato,system-ui,sans-serif}
+.bp-pop button{box-sizing:border-box;width:auto;min-width:0;margin:0;font-family:Lato,system-ui,sans-serif;cursor:pointer;box-shadow:none}
+.bp-tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e4edf1}
+.bp-tabs button{height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#6d8396;font-size:.9rem;font-weight:700}
+.bp-tabs button.on{color:#002e53;border-bottom-color:#002e53}
+.bp-list{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px 14px;scrollbar-width:thin;scrollbar-color:#c4d6de transparent}
+.bp-list h4{margin:12px 2px 7px;padding:0;font:700 .7rem/1.2 Lato,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#6d8396}
+.bp-list h4.bp-where{font:400 1.15rem/1.3 'DM Serif Display',Georgia,serif;letter-spacing:0;text-transform:none;color:inherit;text-align:center}
+.bp-note{text-align:center;font-size:.9rem}
+.bp-grid{display:grid;gap:4px}
+.bp-grid.books{grid-template-columns:repeat(7,minmax(0,1fr))}
+.bp-grid.nums{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.bp-grid button{height:35px;padding:0;border:0;border-radius:8px;background:var(--g,#f1f6f8);color:#002e53;font-size:.84rem;font-weight:700;line-height:1}
+.bp-grid.nums button{height:42px;border-radius:10px;font-size:1rem;font-weight:400;font-variant-numeric:tabular-nums}
+.bp-grid .g-law{--g:#fbead9}.bp-grid .g-hist{--g:#f8f1cf}.bp-grid .g-poet{--g:#e3f1d8}.bp-grid .g-major{--g:#d9efea}.bp-grid .g-minor{--g:#dcecf7}
+.bp-grid .g-gosp{--g:#f9e1e1}.bp-grid .g-paul{--g:#e6e4f6}.bp-grid .g-gen{--g:#f3e2f0}.bp-grid .g-rev{--g:#e6e8ec}
+.bp-grid button:hover{filter:brightness(.94)}
+.bp-grid button.on{background:#002e53;color:#fff}
 .bp-pop button:focus-visible,.bp button:focus-visible{outline:2px solid #3ab5b0;outline-offset:-2px}
+p.bp-hit{background:#dcefef;border-radius:6px}
 html[data-theme="dark"] .bp,html[data-theme="dark"] .bp-pop{background:#0e1d2c;border-color:#24394d;color:#eef5f7}
-html[data-theme="dark"] .bp button,html[data-theme="dark"] .bp-seg button,html[data-theme="dark"] .bp-grid button{color:#eef5f7}
-html[data-theme="dark"] .bp-seg{border-color:#24394d}
-html[data-theme="dark"] .bp-grid button{background:#14283b}
-html[data-theme="dark"] .bp button:hover,html[data-theme="dark"] .bp-grid button:hover{background:#1d3a50}
-html[data-theme="dark"] .bp button[aria-expanded="true"],html[data-theme="dark"] .bp-seg button.on,html[data-theme="dark"] .bp-grid button.on{background:#8fd0d8;color:#08131f}
-@media(max-width:600px){.bp-pop{left:0;right:0;bottom:0;max-height:75vh;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,20,40,.3)}.bp{max-width:100%}.bp button{padding:0 10px}.bp button[data-step]{padding:0 6px;min-width:36px}.bp .bp-book{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+html[data-theme="dark"] .bp button,html[data-theme="dark"] .bp-grid button{color:#eef5f7}
+html[data-theme="dark"] .bp .bp-ref,html[data-theme="dark"] .bp-tabs{border-color:#24394d}
+html[data-theme="dark"] .bp-tabs button{color:#8fa6b8}
+html[data-theme="dark"] .bp-tabs button.on{color:#eef5f7;border-bottom-color:#8fd0d8}
+html[data-theme="dark"] .bp-grid button{background:color-mix(in srgb,var(--g,#8fa6b8) 16%,#0e1d2c)}
+html[data-theme="dark"] .bp button:hover{background:#1d3a50}
+html[data-theme="dark"] p.bp-hit{background:#1d3a50}
+html[data-theme="dark"] .bp button[aria-expanded="true"],html[data-theme="dark"] .bp-grid button.on{background:#8fd0d8;color:#08131f}
+@media(max-width:600px){.bp-pop{left:0;right:0;bottom:0;max-height:82vh;border-radius:18px 18px 0 0;box-shadow:0 -14px 40px rgba(0,20,40,.3)}.bp{max-width:100%}.bp button{padding:0 10px}.bp button[data-step]{padding:0 6px;min-width:36px}.bp .bp-ref{min-width:0;overflow:hidden;text-overflow:ellipsis}.bp-grid.books{grid-template-columns:repeat(6,minmax(0,1fr))}.bp-grid button{height:40px}}
+/* lesson toolbar, after BibleProject's: a segmented control with equal tabs wide enough for their names */
+.lesson .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:1px;height:46px;border:1px solid #e4e8ed;border-radius:12px;background:#e4e8ed;overflow:visible}
+.lesson .tabs button{flex:none;width:auto;min-width:80px;height:100%;padding:0 12px;border-radius:11px;gap:4px;font-size:.75rem;font-weight:600;line-height:1;white-space:nowrap;color:var(--ink)}
+.lesson .tabs button svg{width:17px;height:17px;flex:0 0 auto}
+.lesson .tabs button.on,.lesson .tabs button.open{background:#fff;color:#002e53;box-shadow:0 1px 4px rgba(24,29,54,.11),0 1px 2px -1px rgba(24,29,54,.11)}
+.lesson .tabs:has(button.open) button.on:not(.open){background:none;box-shadow:none}
+html[data-theme="dark"] .lesson .tabs{background:#14283b;border-color:#24394d}
+html[data-theme="dark"] .lesson .tabs button.on,html[data-theme="dark"] .lesson .tabs button.open{background:#2b4660;color:#fff}
+@media(max-width:860px){.lesson .tabs{grid-auto-columns:minmax(0,1fr);height:46px}.lesson .tabs button{min-width:0;padding:0 4px}}
+@media(max-width:600px){.lesson .tabs{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));height:auto}.lesson .tabs button{height:44px}}
+@media(min-width:861px){.lesson .tabs{height:calc(clamp(36px,3vw,44px) + 2px)}.lesson .tabs button{width:auto;font-size:.75rem;padding:0 12px}}
+@media(min-width:861px) and (max-width:1399px){.lesson .tabs button{min-width:70px;padding:0 7px;font-size:.7rem}}
+@media(min-width:861px) and (max-width:1199px){.lesson .tabs button{width:auto;min-width:clamp(31px,3.6vw,42px);padding:0}}
+/* the account icon sits in the middle of its circle */
+.lesson [data-account] .account{display:flex;align-items:center;justify-content:center;line-height:0}
+.lesson [data-account] .account::before{flex:0 0 auto}
