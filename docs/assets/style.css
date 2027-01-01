@@ -748,28 +748,34 @@ html[data-theme="dark"] .sitefoot .band-foot{background:#10283a;color:#e6eef2}
 html[data-theme="dark"] .sitefoot a{color:#cfe6ea}
 html[data-theme="dark"] .sitefoot nav b{color:#8fd0d8}
 html[data-theme="dark"] .sitefoot .base{border-color:#24394d}
-/* the church website's menu */
-.churchbar{background:#001c33;flex:0 0 auto;position:relative;z-index:60;font:700 14px/1.4 Lato,system-ui,sans-serif;text-align:left}
+/* the church website's menu, in the church website's look */
+.churchbar{background:#fff;height:127px;flex:0 0 auto;position:relative;z-index:60;font-family:Figtree,Arial,sans-serif;text-align:left}
 .embedded .churchbar,:fullscreen .churchbar{display:none}
-.churchbar .cb-in{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}
-.churchbar .cb-in a{color:#fff;text-decoration:none;font:700 14px/1.4 Lato,system-ui,sans-serif;letter-spacing:0;text-transform:none;background:none;border:0;padding:0}
-.churchbar .cb-in a.cb-name{font:400 18px/1.3 'DM Serif Display',Georgia,serif}
+.churchbar .cb-in{height:100%;padding:0 35px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff}
+.churchbar .cb-name{display:block;line-height:0;flex:0 0 auto}.churchbar .cb-name img{width:200px;height:auto;margin:0}
+.churchbar .cb-in li a,.churchbar .cb-in .cb-menu a{color:#002e53;text-decoration:none;font:400 21px/25px Figtree,Arial,sans-serif;letter-spacing:-.63px;text-transform:none;background:none;border:0;white-space:nowrap}
 .churchbar nav{margin:0;padding:0}
-.churchbar ul{display:flex;align-items:center;gap:22px;list-style:none;margin:0;padding:0}
+.churchbar ul{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0}
 .churchbar li{position:relative;margin:0;padding:0;border:0;background:none}
-.churchbar .cb-in li>a{display:block;padding:13px 0;border-bottom:2px solid transparent}
-.churchbar .cb-in li>a:hover,.churchbar .cb-in li>a.current{border-bottom-color:#3ab5b0}
-.churchbar .cb-in li>a.give{background:#3ab5b0;color:#001c33;border-radius:20px;padding:5px 18px;border:0}
-.churchbar .cb-drop{display:none;position:absolute;top:100%;left:-14px;min-width:190px;padding:6px;background:#001c33;border-radius:0 0 12px 12px;box-shadow:0 14px 30px rgba(0,10,20,.35)}
-.churchbar li:last-child .cb-drop,.churchbar li:nth-last-child(2) .cb-drop{left:auto;right:-14px}
+.churchbar .cb-in li>a{display:block;padding:20px 15px}
+.churchbar .cb-in li:hover>a,.churchbar .cb-in li:focus-within>a{color:#80c0c9}
+.churchbar li:has(.cb-drop)>a::after{content:"";display:inline-block;width:5px;height:5px;margin:0 1px 0 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg)}
+.churchbar li:has(.cb-drop):hover>a::after{transform:translateY(0) rotate(-135deg)}
+.churchbar .cb-drop{display:none;position:absolute;top:calc(100% - 8px);left:0;padding:8px;background:#222;border-radius:8px;box-shadow:4px 4px 10px rgba(0,0,0,.2)}
+.churchbar li:nth-last-child(2) .cb-drop{left:auto;right:0}
 .churchbar li:hover .cb-drop,.churchbar li:focus-within .cb-drop{display:block}
-.churchbar .cb-in .cb-drop a,.churchbar .cb-in .cb-menu a{display:block;padding:8px 12px;border-radius:8px;white-space:nowrap}
-.churchbar .cb-in .cb-drop a:hover,.churchbar .cb-in .cb-menu a:hover{background:#0b3556}
+.churchbar .cb-in li .cb-drop a,.churchbar .cb-in .cb-menu a{display:block;color:#fff;font:400 21px/20px Figtree,Arial,sans-serif;padding:7px 10px;border-radius:4px}
+.churchbar .cb-in li .cb-drop a:hover,.churchbar .cb-in .cb-menu a:hover{color:#80c0c9}
 .churchbar .cb-menu{display:none;margin:0;padding:0;border:0;background:none}
-.churchbar .cb-menu summary{color:#fff;cursor:pointer;list-style:none;border:1px solid #ffffff55;border-radius:20px;padding:4px 14px;margin:0}
+.churchbar .cb-menu summary{list-style:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;margin:0;padding:0}
 .churchbar .cb-menu summary::-webkit-details-marker{display:none}
-.churchbar .cb-menu>div{position:absolute;left:0;right:0;top:100%;max-height:70vh;overflow:auto;padding:8px 12px 14px;background:#001c33;box-shadow:0 14px 30px rgba(0,10,20,.35)}
-.churchbar .cb-in .cb-menu a.sub{padding-left:30px;font-weight:400}
-@media(max-width:1050px){.churchbar nav{display:none}.churchbar .cb-menu{display:block}}
-.churchbar .cb-in a.cb-name,.churchbar .cb-in li>a{white-space:nowrap}
-.churchbar li:has(.cb-drop)>a::after{content:" \25BE"}
+.churchbar .cb-menu summary span,.churchbar .cb-menu summary span::before,.churchbar .cb-menu summary span::after{display:block;width:30px;height:3px;background:#002e53;border-radius:2px;content:""}
+.churchbar .cb-menu summary span{position:relative}.churchbar .cb-menu summary span::before{position:absolute;top:-10px}.churchbar .cb-menu summary span::after{position:absolute;top:10px}
+.churchbar .cb-menu>div{position:absolute;left:0;right:0;top:100%;max-height:70vh;overflow:auto;padding:10px 20px 16px;background:#222;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.churchbar .cb-in .cb-menu a.sub{padding-left:30px;font-size:18px}
+.churchbar.stuck .cb-in{position:fixed;top:0;left:0;right:0;height:75px;justify-content:flex-end;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.churchbar.stuck .cb-name{display:none}
+body.lesson .churchbar,body.reader-page .churchbar{height:75px}
+body.lesson .churchbar .cb-name img,body.reader-page .churchbar .cb-name img{width:170px}
+@media(max-width:1100px){.churchbar nav{display:none}.churchbar .cb-menu{display:block}.churchbar{height:90px}.churchbar .cb-in{padding:0 20px}.churchbar .cb-name img{width:170px}.churchbar.stuck .cb-in{position:static;height:100%;box-shadow:none;justify-content:space-between}.churchbar.stuck .cb-name{display:block}body.lesson .churchbar,body.reader-page .churchbar{height:64px}body.lesson .churchbar .cb-name img,body.reader-page .churchbar .cb-name img{width:140px}}
+@media(max-width:1200px){.churchbar .cb-in li>a{padding:20px 9px}.churchbar .cb-in{padding:0 24px}}

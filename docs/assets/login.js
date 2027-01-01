@@ -32,8 +32,9 @@ async function start() {
   slot.appendChild(button);
   const box = document.createElement('dialog');
   box.className = 'signin';
+  box.setAttribute('aria-label', 'Your account');
   document.body.appendChild(box);
-  button.addEventListener('click', () => { draw(); box.showModal(); });
+  button.addEventListener('click', () => { creating = false; draw(); box.showModal(); });
 
   const WORDS = {
     'auth/invalid-credential': 'That email and password do not match an account.',
@@ -54,18 +55,24 @@ async function start() {
     catch (e) { say(e.code in WORDS ? WORDS[e.code] : 'That did not work. Please try again.'); console.warn(e.code || e); }
   };
 
+  let creating = false;   // the box shows either "Sign in" or "Create your account"
+  const MARK = '<svg class="si-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14"/></svg>';
+  const G = '<svg class="g" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285f4" d="M17.6 9.2c0-.6-.05-1.18-.15-1.74H9v3.3h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.53z"/><path fill="#34a853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#fbbc05" d="M3.96 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08z"/><path fill="#ea4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>';
+
   function draw() {
-    const head = `<button type="button" class="x" aria-label="Close">&times;</button>`;
-    const foot = `<p class="msg" aria-live="polite"></p><p class="fine"><a href="${root}privacy/">Privacy</a></p>`;
+    const head = `<button type="button" class="x" aria-label="Close">&times;</button>${MARK}`;
+    const foot = `<p class="fine"><a href="${root}privacy/">Privacy</a></p>`;
+    const msg = `<p class="msg" aria-live="polite"></p>`;
     box.innerHTML = user
-      ? `${head}<h2>Your account</h2><p data-who></p><p>Your lesson progress and notes are saved to this account.</p>
-         <button type="button" class="btn dark" data-out>Sign out</button> <button type="button" class="btn" data-del>Delete account</button>${foot}`
-      : `${head}<h2>Sign in</h2><p>Save your progress and notes, and pick up on any device.</p>
-         <button type="button" class="btn dark wide" data-google>Continue with Google</button><p class="or">or</p>
-         <form><input type="email" name="email" placeholder="Email" autocomplete="email" required>
-         <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
-         <button type="submit" class="btn dark">Sign in</button> <button type="button" class="btn" data-new>Create account</button>
-         <button type="button" class="link" data-reset>Forgot password?</button></form>${foot}`;
+      ? `${head}<h2>Your account</h2><div class="card"><p data-who></p><p>Your lesson progress and notes are saved to this account.</p>${msg}
+         <button type="button" class="go" data-out>Sign out</button><button type="button" class="plain danger" data-del>Delete account</button></div>${foot}`
+      : `${head}<h2>${creating ? 'Create your account' : 'Sign in to the Study Center'}</h2>
+         <form class="card">${msg}<label for="si-email">Email address</label><input id="si-email" type="email" name="email" autocomplete="email" required autofocus>
+         <div class="row"><label for="si-pass">Password</label>${creating ? '' : '<button type="button" class="link" data-reset>Forgot password?</button>'}</div>
+         <input id="si-pass" type="password" name="password" autocomplete="${creating ? 'new-password' : 'current-password'}" required>
+         <button type="submit" class="go">${creating ? 'Create account' : 'Sign in'}</button></form>
+         <p class="or"><span>or</span></p><button type="button" class="plain" data-google>${G}Continue with Google</button>
+         <p class="switch">${creating ? 'Already have an account?' : 'New here?'} <button type="button" class="link" data-new>${creating ? 'Sign in' : 'Create an account'}</button></p>${foot}`;
     box.querySelector('.x').onclick = () => box.close();
     if (user) {
       box.querySelector('[data-who]').textContent = user.email || user.displayName || '';
@@ -78,9 +85,10 @@ async function start() {
     }
     const form = box.querySelector('form'), mail = () => form.email.value.trim();
     box.querySelector('[data-google]').onclick = () => run(async () => { await auth.signInWithPopup(who, new auth.GoogleAuthProvider()); box.close(); });
-    form.onsubmit = e => { e.preventDefault(); run(async () => { await auth.signInWithEmailAndPassword(who, mail(), form.password.value); box.close(); }); };
-    box.querySelector('[data-new]').onclick = () => { if (form.reportValidity()) run(async () => { await auth.createUserWithEmailAndPassword(who, mail(), form.password.value); box.close(); }); };
-    box.querySelector('[data-reset]').onclick = () => { if (form.email.reportValidity()) run(() => auth.sendPasswordResetEmail(who, mail()), 'If that email has an account, a reset link is on its way.'); };
+    form.onsubmit = e => { e.preventDefault(); run(async () => { await (creating ? auth.createUserWithEmailAndPassword : auth.signInWithEmailAndPassword)(who, mail(), form.password.value); box.close(); }); };
+    box.querySelector('[data-new]').onclick = () => { const typed = form.email.value; creating = !creating; draw(); box.querySelector('form').email.value = typed; };
+    const reset = box.querySelector('[data-reset]');
+    if (reset) reset.onclick = () => { if (form.email.reportValidity()) run(() => auth.sendPasswordResetEmail(who, mail()), 'If that email has an account, a reset link is on its way.'); };
   }
 
   async function push() {

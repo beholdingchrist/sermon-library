@@ -59,15 +59,15 @@ def firebase_tags(root):
 
 CHURCH = "https://twincitiesgracefellowship.com/"
 # the church website's menu: (name, page, sub-pages). Change it here if the church menu changes.
+LOGO = "https://storage1.snappages.site/7FMT35/assets/images/26277712_294x78_500.png"   # the church website's logo
 CHURCH_MENU = [
-    ("Home", "", []),
-    ("Plan Your Visit", "visit", [("Good News", "good-news"), ("Members Only", "members-only"),
+    ("Home", "", [("Plan Your Visit", "visit"), ("Good News", "good-news"), ("Members Only", "members-only"),
         ("Groups + Chat", "https://messaging.subsplash.com/7FMT35"), ("TCGF App", "tcgf-app")]),
     ("About", "about", [("What to Expect", "what-to-expect"), ("What We Believe", "what-we-believe"),
         ("Our History", "our-history"), ("Our Leadership", "our-leadership")]),
     ("Church Life", "church-life", [("Groups", "groups"), ("Children", "children"), ("Men", "men"),
         ("Women", "women"), ("Marriage", "marriage"), ("Annual Conference", "annual-conference")]),
-    ("Sermons", "sermons", [("Sermons", "sermons"), ("Live Stream", "live-stream")]),
+    ("Sermons", "sermons", [("Live Stream", "live-stream")]),
     ("Resources", "resources", [("Beholding Christ", "https://beholdingchrist.substack.com/"),
         ("Download Media", "https://subsplash.com/twincitiesgracefellowshi"),
         ("Resource Library", "resource-library"), ("Book Studies", "book-studies")]),
@@ -77,22 +77,25 @@ CHURCH_MENU = [
 
 
 def church_bar():
-    """The church website's menu across the top of every page. Hidden while the site sits inside a church page."""
+    """The church website's menu across the top of every page, styled like theirs.
+    Hidden while the site sits inside a church page."""
     def a(name, page, cls=""):
         url = page if page.startswith("http") else CHURCH + page
         extra = f' class="{cls}"' if cls else ""
         return f'<a{extra} href="{url}" target="_top">{name.replace("&", "&amp;")}</a>'
     wide, small = "", ""
     for name, page, subs in CHURCH_MENU:
-        cls = "give" if name == "Give" else "current" if name == "Sermons" else ""
         items = "".join(a(n, p) for n, p in subs)
-        top = a(name, page, cls)
-        wide += f'<li>{top}<div class="cb-drop">{items}</div></li>' if subs else f"<li>{top}</li>"
-        small += a(name, page) + "".join(a(n, p, "sub") for n, p in subs if p != page)
+        wide += f'<li>{a(name, page)}<div class="cb-drop">{items}</div></li>' if subs else f"<li>{a(name, page)}</li>"
+        small += a(name, page) + "".join(a(n, p, "sub") for n, p in subs)
+    logo = f'<img src="{LOGO}" alt="Twin Cities Grace Fellowship" width="200" height="53">'
     return ("<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>\n"
-            f'<div class="churchbar"><div class="cb-in">{a("Twin Cities Grace Fellowship", "", "cb-name")}'
+            '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&display=swap" rel="stylesheet">\n'
+            f'<div class="churchbar"><div class="cb-in"><a class="cb-name" href="{CHURCH}" target="_top">{logo}</a>'
             f'<nav aria-label="Twin Cities Grace Fellowship"><ul>{wide}</ul></nav>'
-            f'<details class="cb-menu"><summary>Menu</summary><div>{small}</div></details></div></div>\n')
+            f'<details class="cb-menu"><summary aria-label="Menu"><span></span></summary><div>{small}</div></details></div></div>\n'
+            "<script>(function(){var b=document.querySelector('.churchbar');if(/(^| )(lesson|reader-page)( |$)/.test(document.body.className))return;"
+            "function f(){b.classList.toggle('stuck',window.pageYOffset>b.offsetHeight)}addEventListener('scroll',f,{passive:true});f()})()</script>\n")
 
 
 def footer(cfg, root):
