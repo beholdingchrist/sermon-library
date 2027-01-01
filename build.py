@@ -360,45 +360,24 @@ def thumb_html(s, root):
 
 
 def series_grid(series_list, root):
-    cats = [c for c in CAT_ORDER if any(s["category"] == c for s in series_list)]
-    cats += sorted({s["category"] for s in series_list} - set(CAT_ORDER))
-    present = set().union(*[series_types(s) for s in series_list])
-    sections = []
-    for c in cats:
-        cards = []
-        for s in [x for x in series_list if x["category"] == c]:
-            n = len(s["sermons"])
-            types = series_types(s)
-            badges = "".join(f'<span class="badge">{lab}</span>' for key, lab in BADGES if key in types)
-            desc = f'<p class="desc">{esc(s["description"])}</p>' if s["description"] else ""
-            sub = (f'<a class="sub-link" href="{esc(s["subsplash"])}" target="_blank" rel="noopener">'
-                   f'Watch on Subsplash <span aria-hidden="true">&#8599;</span></a>') if s.get("subsplash") else '<div class="card-gap"></div>'
-            cards.append(f"""<article class="card" data-types="{' '.join(sorted(types))}">
+    """Every series in one alphabetical grid, without category or document tags."""
+    cards = []
+    for s in sorted(series_list, key=lambda x: re.sub(r"^The ", "", x["title"]).lower()):
+        n = len(s["sermons"])
+        desc = f'<p class="desc">{esc(s["description"])}</p>' if s["description"] else ""
+        cards.append(f"""<article class="card">
   <a class="card-link" href="{root}s/{s['slug']}/">
     {thumb_html(s, root)}
     <div class="card-body">
       <h3>{esc(s['title'])}</h3>
       <p class="count">{n} lesson{'s' if n != 1 else ''}</p>
       {desc}
-      <div class="badges">{badges}</div>
     </div>
   </a>
-  {sub}
 </article>""")
-        sections.append(f"""<section class="cat" data-cat="{esc(c)}">
-  <h2>{esc(c)}</h2>
-  <div class="grid">
+    return f"""<div class="grid">
 {chr(10).join(cards)}
-  </div>
-</section>""")
-    cat_chips = '<button class="fchip" type="button" data-cat="all" aria-pressed="true">All series</button>' + "".join(
-        f'<button class="fchip" type="button" data-cat="{esc(c)}" aria-pressed="false">{esc(c)}</button>' for c in cats)
-    has_chips = "".join(
-        f'<button class="fchip" type="button" data-has="{key}" aria-pressed="false">Has {lab.lower()}</button>'
-        for key, lab in BADGES if key in present)
-    return f"""<div class="filters" role="group" aria-label="Filter series">{cat_chips}<span class="sep" aria-hidden="true"></span>{has_chips}</div>
-  <p id="no-match" class="empty" hidden>No series match those filters.</p>
-{chr(10).join(sections)}"""
+</div>"""
 
 
 def build_all_series_page(cfg, series_list):
@@ -452,13 +431,11 @@ def build_series_page(cfg, s):
     n = len(s["sermons"])
     crumbs = (f'<a href="../../study/">Study on Your Own</a> <span class="sep" aria-hidden="true">&rsaquo;</span> '
               f'<span aria-current="page">{esc(s["title"])}</span>')
-    # "More series" only means no category yet, so it is not shown
-    tag = f"{esc(s['category'])} &middot; " if s["category"] != "More series" else ""
     words = s["about"] or ([s["description"]] if s["description"] else [])
     about = ('<div class="series-intro">' + "".join(f"<p>{esc(p)}</p>" for p in words) + "</div>") if words else ""
     banner = f"""<div class="series-head">
   <div class="txt">
-    <div class="eyebrow">{tag}{n} lesson{'s' if n != 1 else ''}</div>
+    <div class="eyebrow">{n} lesson{'s' if n != 1 else ''}</div>
     <h1>{esc(s['title'])}</h1>
     {about}
   </div>

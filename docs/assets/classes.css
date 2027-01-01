@@ -283,3 +283,5 @@ html[data-theme="dark"] .sitefoot .base{border-color:#24394d}
 .churchbar .cb-in a.cb-name,.churchbar .cb-in li>a{white-space:nowrap}
 .churchbar li:has(.cb-drop)>a::after{content:" \25BE"}
 @media(max-width:1000px) and (min-width:861px){.bar-top.read-bar{flex-wrap:wrap}}
+/* the Downloads panel opens above everything else */
+.lesson .drawer{z-index:70}

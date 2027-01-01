@@ -121,7 +121,7 @@
     var openDrawer = function (on) {
       drawer.hidden = !on;
       opener.classList.toggle('open', on); opener.setAttribute('aria-expanded', on);
-      drawer.style.top = wide.matches ? $('.bar-top').offsetHeight + 'px' : '';
+      drawer.style.top = wide.matches ? Math.max(0, $('.bar-top').getBoundingClientRect().bottom) + 'px' : '';   // under the toolbar, wherever it sits
     };
     opener.addEventListener('click', function () { openDrawer(drawer.hidden); });
     $('[data-close]', drawer).addEventListener('click', function () { openDrawer(false); opener.focus(); });
